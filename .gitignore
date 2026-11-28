@@ -17,11 +17,6 @@ outputs/models/*
 outputs/agent_cache/*.parquet
 outputs/agent_cache_canary/*.parquet
 
-# Phase 5's long-format SHAP artefact: rebuilt from shap_values.parquet by
-# scripts/build_phase5_artefact.py and identified by the hash recorded in
-# PREREGISTRATION_PHASE5.md, so it stays out of git like its source.
-outputs/layer3/phase5/*.parquet
-
 # Python
 __pycache__/
 *.py[cod]
@@ -40,10 +35,3 @@ __pycache__/
 # Local editor and preview config. launch.json holds the static preview
 # server for docs/, which is a local convenience and not part of the site.
 .claude/
-
-# Generated verification cases. The harnesses in verify/ are tracked; these
-# three are rebuilt by the scripts/verify_js_*.py generators and are derived
-# data — 750 KB, 120 KB and 66 KB.
-verify/cases.json
-verify/scoring_cases.json
-verify/parse_cases.json
