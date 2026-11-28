@@ -1,0 +1,538 @@
+{
+ "families": [
+  "lexical",
+  "paraphrase",
+  "conceptual",
+  "identifier",
+  "none"
+ ],
+ "probes": [
+  {
+   "id": "lex-bankruptcy",
+   "family": "lexical",
+   "query": "bankruptcies",
+   "expected": [
+    "pub_rec_bankruptcies"
+   ],
+   "why": "Only one column counts bankruptcies, and the word appears in its description, so both backends should find it.",
+   "uncertain": false
+  },
+  {
+   "id": "lex-mortgage",
+   "family": "lexical",
+   "query": "mortgage",
+   "expected": [
+    "dti",
+    "home_ownership_MORTGAGE",
+    "mort_acc",
+    "total_bal_ex_mort"
+   ],
+   "why": "Mortgage is named directly in the mortgage-account count, in the balance measure that excludes mortgages, in the MORTGAGE level of home ownership, and in the debt-to-income definition which excludes mortgage payments.",
+   "uncertain": false
+  },
+  {
+   "id": "lex-hardship",
+   "family": "lexical",
+   "query": "hardship",
+   "expected": [
+    "deferral_term",
+    "hardship_amount",
+    "hardship_dpd",
+    "hardship_end_date",
+    "hardship_flag",
+    "hardship_last_payment_amount",
+    "hardship_length",
+    "hardship_loan_status",
+    "hardship_payoff_balance_amount",
+    "hardship_reason",
+    "hardship_start_date",
+    "hardship_status",
+    "hardship_type",
+    "payment_plan_start_date"
+   ],
+   "why": "The hardship family is a coherent block; the word is in every member's name and most descriptions.",
+   "uncertain": false
+  },
+  {
+   "id": "lex-fico",
+   "family": "lexical",
+   "query": "FICO score",
+   "expected": [
+    "fico_range_high",
+    "fico_range_low",
+    "last_fico_range_high",
+    "last_fico_range_low"
+   ],
+   "why": "Four columns carry FICO bands, two at application and two at the most recent pull.",
+   "uncertain": false
+  },
+  {
+   "id": "lex-interest-rate",
+   "family": "lexical",
+   "query": "interest rate on the loan",
+   "expected": [
+    "int_rate"
+   ],
+   "why": "One column holds the rate; total_rec_int is interest received, not a rate, so it is not expected.",
+   "uncertain": false
+  },
+  {
+   "id": "par-utilisation",
+   "family": "paraphrase",
+   "query": "how much of their available credit is the borrower using",
+   "expected": [
+    "all_util",
+    "bc_open_to_buy",
+    "bc_util",
+    "il_util",
+    "percent_bc_gt_75",
+    "revol_util"
+   ],
+   "why": "This is the utilisation family; the question uses none of the words those descriptions use, which is the point.",
+   "uncertain": false
+  },
+  {
+   "id": "par-job-tenure",
+   "family": "paraphrase",
+   "query": "how long has the applicant been in their job",
+   "expected": [
+    "emp_length",
+    "emp_length_was_missing"
+   ],
+   "why": "Employment length is the only tenure field; its missingness flag is a reasonable second hit.",
+   "uncertain": false
+  },
+  {
+   "id": "par-missed-payments",
+   "family": "paraphrase",
+   "query": "has this borrower missed payments before",
+   "expected": [
+    "acc_now_delinq",
+    "delinq_2yrs",
+    "delinq_amnt",
+    "mths_since_last_delinq",
+    "num_accts_ever_120_pd",
+    "num_tl_120dpd_2m",
+    "num_tl_30dpd",
+    "num_tl_90g_dpd_24m",
+    "pct_tl_nvr_dlq"
+   ],
+   "why": "Delinquency is expressed across many columns and none of them uses the phrase 'missed payments'.",
+   "uncertain": false
+  },
+  {
+   "id": "par-where-they-live",
+   "family": "paraphrase",
+   "query": "where in the country does the applicant live",
+   "expected": [
+    "addr_state",
+    "addr_state_AK",
+    "addr_state_AL",
+    "addr_state_AR",
+    "addr_state_AZ",
+    "addr_state_CA",
+    "addr_state_CO",
+    "addr_state_CT",
+    "addr_state_DC",
+    "addr_state_DE",
+    "addr_state_FL",
+    "addr_state_GA",
+    "addr_state_HI",
+    "addr_state_IA",
+    "addr_state_ID",
+    "addr_state_IL",
+    "addr_state_IN",
+    "addr_state_KS",
+    "addr_state_KY",
+    "addr_state_LA",
+    "addr_state_MA",
+    "addr_state_MD",
+    "addr_state_ME",
+    "addr_state_MI",
+    "addr_state_MN",
+    "addr_state_MO",
+    "addr_state_MS",
+    "addr_state_MT",
+    "addr_state_NC",
+    "addr_state_ND",
+    "addr_state_NE",
+    "addr_state_NH",
+    "addr_state_NJ",
+    "addr_state_NM",
+    "addr_state_NV",
+    "addr_state_NY",
+    "addr_state_OH",
+    "addr_state_OK",
+    "addr_state_OR",
+    "addr_state_PA",
+    "addr_state_RI",
+    "addr_state_SC",
+    "addr_state_SD",
+    "addr_state_TN",
+    "addr_state_TX",
+    "addr_state_UT",
+    "addr_state_VA",
+    "addr_state_VT",
+    "addr_state_WA",
+    "addr_state_WI",
+    "addr_state_WV",
+    "addr_state_WY"
+   ],
+   "why": "Geography is the state field and its 51 one-hot columns; the query says neither 'state' nor 'address'.",
+   "uncertain": false
+  },
+  {
+   "id": "par-own-or-rent",
+   "family": "paraphrase",
+   "query": "does the applicant own their home or pay rent",
+   "expected": [
+    "home_ownership_ANY",
+    "home_ownership_MORTGAGE",
+    "home_ownership_OWN",
+    "home_ownership_RENT",
+    "mort_acc"
+   ],
+   "why": "The home-ownership one-hots are the direct answer; the mortgage-account count is a defensible near miss.",
+   "uncertain": false
+  },
+  {
+   "id": "par-earnings",
+   "family": "paraphrase",
+   "query": "what does the borrower earn",
+   "expected": [
+    "annual_inc",
+    "dti"
+   ],
+   "why": "Income is the direct answer and debt-to-income is defined against it; neither description says 'earn'.",
+   "uncertain": false
+  },
+  {
+   "id": "par-money-back",
+   "family": "paraphrase",
+   "query": "how much did the lender get back after giving up on the loan",
+   "expected": [
+    "collection_recovery_fee",
+    "recoveries",
+    "tot_coll_amt"
+   ],
+   "why": "Post-charge-off recovery is the concept; the query avoids 'recovered' and 'charged off'.",
+   "uncertain": true
+  },
+  {
+   "id": "con-after-outcome",
+   "family": "conceptual",
+   "query": "which fields are only filled in once the loan has finished",
+   "expected": [
+    "collection_recovery_fee",
+    "last_pymnt_amnt",
+    "last_pymnt_d",
+    "loan_status",
+    "out_prncp",
+    "out_prncp_inv",
+    "recoveries",
+    "settlement_amount",
+    "settlement_status",
+    "total_pymnt",
+    "total_pymnt_inv",
+    "total_rec_int",
+    "total_rec_late_fee",
+    "total_rec_prncp"
+   ],
+   "why": "Lifecycle position, not a topic; the repayment and settlement fields are the ones that only exist after the fact.",
+   "uncertain": true
+  },
+  {
+   "id": "con-known-at-application",
+   "family": "conceptual",
+   "query": "what does the lender know before deciding whether to approve",
+   "expected": [
+    "addr_state",
+    "annual_inc",
+    "delinq_2yrs",
+    "dti",
+    "emp_length",
+    "fico_range_high",
+    "fico_range_low",
+    "inq_last_6mths",
+    "loan_amnt",
+    "open_acc",
+    "pub_rec",
+    "revol_bal",
+    "revol_util",
+    "total_acc"
+   ],
+   "why": "The application-time fields; this asks about a lifecycle position rather than any subject matter.",
+   "uncertain": true
+  },
+  {
+   "id": "con-derived",
+   "family": "conceptual",
+   "query": "which columns were computed by us rather than collected",
+   "expected": [
+    "all_util_was_missing",
+    "credit_history_months",
+    "emp_length_was_missing",
+    "il_util_was_missing",
+    "inq_fi_was_missing",
+    "inq_last_12m_was_missing",
+    "max_bal_bc_was_missing",
+    "mths_since_last_delinq_was_missing",
+    "mths_since_last_major_derog_was_missing",
+    "mths_since_last_record_was_missing",
+    "mths_since_rcnt_il_was_missing",
+    "mths_since_recent_bc_dlq_was_missing",
+    "mths_since_recent_bc_was_missing",
+    "mths_since_recent_inq_was_missing",
+    "mths_since_recent_revol_delinq_was_missing",
+    "open_acc_6m_was_missing",
+    "open_act_il_was_missing",
+    "open_il_12m_was_missing",
+    "open_il_24m_was_missing",
+    "open_rv_12m_was_missing",
+    "open_rv_24m_was_missing",
+    "total_bal_il_was_missing",
+    "total_cu_tl_was_missing"
+   ],
+   "why": "The engineered columns: the derived credit-history length and every missingness flag.",
+   "uncertain": true
+  },
+  {
+   "id": "con-flag-absence",
+   "family": "conceptual",
+   "query": "how do we record that a value was absent in the source",
+   "expected": [
+    "all_util_was_missing",
+    "emp_length_was_missing",
+    "il_util_was_missing",
+    "inq_fi_was_missing",
+    "inq_last_12m_was_missing",
+    "max_bal_bc_was_missing",
+    "mths_since_last_delinq_was_missing",
+    "mths_since_last_major_derog_was_missing",
+    "mths_since_last_record_was_missing",
+    "mths_since_rcnt_il_was_missing",
+    "mths_since_recent_bc_dlq_was_missing",
+    "mths_since_recent_bc_was_missing",
+    "mths_since_recent_inq_was_missing",
+    "mths_since_recent_revol_delinq_was_missing",
+    "open_acc_6m_was_missing",
+    "open_act_il_was_missing",
+    "open_il_12m_was_missing",
+    "open_il_24m_was_missing",
+    "open_rv_12m_was_missing",
+    "open_rv_24m_was_missing",
+    "total_bal_il_was_missing",
+    "total_cu_tl_was_missing"
+   ],
+   "why": "The 22 missingness flags are exactly the mechanism the question describes.",
+   "uncertain": false
+  },
+  {
+   "id": "con-still-owed",
+   "family": "conceptual",
+   "query": "is there anything left to pay on this loan",
+   "expected": [
+    "loan_status",
+    "next_pymnt_d",
+    "out_prncp",
+    "out_prncp_inv",
+    "pymnt_plan"
+   ],
+   "why": "Outstanding principal and the forward payment date describe a live balance without the query naming either.",
+   "uncertain": false
+  },
+  {
+   "id": "con-time-anchor",
+   "family": "conceptual",
+   "query": "which columns tell you when something happened",
+   "expected": [
+    "credit_history_months",
+    "debt_settlement_flag_date",
+    "earliest_cr_line",
+    "hardship_end_date",
+    "hardship_start_date",
+    "issue_d",
+    "last_credit_pull_d",
+    "last_pymnt_d",
+    "next_pymnt_d",
+    "payment_plan_start_date",
+    "settlement_date"
+   ],
+   "why": "The date-valued columns; the question describes a property of the column rather than its subject.",
+   "uncertain": true
+  },
+  {
+   "id": "con-identifies-person",
+   "family": "conceptual",
+   "query": "could any of these identify an individual borrower",
+   "expected": [
+    "addr_state",
+    "desc",
+    "member_id"
+   ],
+   "why": "The member identifier and the free-text field are the person-level columns; state is the only other locator.",
+   "uncertain": true
+  },
+  {
+   "id": "id-mths-since",
+   "family": "identifier",
+   "query": "mths_since",
+   "expected": [
+    "mths_since_last_delinq",
+    "mths_since_last_delinq_was_missing",
+    "mths_since_last_major_derog",
+    "mths_since_last_major_derog_was_missing",
+    "mths_since_last_record",
+    "mths_since_last_record_was_missing",
+    "mths_since_rcnt_il",
+    "mths_since_rcnt_il_was_missing",
+    "mths_since_recent_bc",
+    "mths_since_recent_bc_dlq",
+    "mths_since_recent_bc_dlq_was_missing",
+    "mths_since_recent_bc_was_missing",
+    "mths_since_recent_inq",
+    "mths_since_recent_inq_was_missing",
+    "mths_since_recent_revol_delinq",
+    "mths_since_recent_revol_delinq_was_missing"
+   ],
+   "why": "A literal name fragment: the 16 columns whose names start with it, and nothing else.",
+   "uncertain": false
+  },
+  {
+   "id": "id-addr-state",
+   "family": "identifier",
+   "query": "addr_state",
+   "expected": [
+    "addr_state",
+    "addr_state_AK",
+    "addr_state_AL",
+    "addr_state_AR",
+    "addr_state_AZ",
+    "addr_state_CA",
+    "addr_state_CO",
+    "addr_state_CT",
+    "addr_state_DC",
+    "addr_state_DE",
+    "addr_state_FL",
+    "addr_state_GA",
+    "addr_state_HI",
+    "addr_state_IA",
+    "addr_state_ID",
+    "addr_state_IL",
+    "addr_state_IN",
+    "addr_state_KS",
+    "addr_state_KY",
+    "addr_state_LA",
+    "addr_state_MA",
+    "addr_state_MD",
+    "addr_state_ME",
+    "addr_state_MI",
+    "addr_state_MN",
+    "addr_state_MO",
+    "addr_state_MS",
+    "addr_state_MT",
+    "addr_state_NC",
+    "addr_state_ND",
+    "addr_state_NE",
+    "addr_state_NH",
+    "addr_state_NJ",
+    "addr_state_NM",
+    "addr_state_NV",
+    "addr_state_NY",
+    "addr_state_OH",
+    "addr_state_OK",
+    "addr_state_OR",
+    "addr_state_PA",
+    "addr_state_RI",
+    "addr_state_SC",
+    "addr_state_SD",
+    "addr_state_TN",
+    "addr_state_TX",
+    "addr_state_UT",
+    "addr_state_VA",
+    "addr_state_VT",
+    "addr_state_WA",
+    "addr_state_WI",
+    "addr_state_WV",
+    "addr_state_WY"
+   ],
+   "why": "Name fragment matching the base column and all 51 one-hots.",
+   "uncertain": false
+  },
+  {
+   "id": "id-num-tl",
+   "family": "identifier",
+   "query": "num_tl",
+   "expected": [
+    "num_tl_120dpd_2m",
+    "num_tl_30dpd",
+    "num_tl_90g_dpd_24m",
+    "num_tl_op_past_12m"
+   ],
+   "why": "Four columns carry this prefix; nothing else should match on the literal string.",
+   "uncertain": false
+  },
+  {
+   "id": "id-settlement",
+   "family": "identifier",
+   "query": "settlement",
+   "expected": [
+    "debt_settlement_flag",
+    "debt_settlement_flag_date",
+    "settlement_amount",
+    "settlement_date",
+    "settlement_percentage",
+    "settlement_status",
+    "settlement_term"
+   ],
+   "why": "The settlement block, matched by name.",
+   "uncertain": false
+  },
+  {
+   "id": "id-revol",
+   "family": "identifier",
+   "query": "revol",
+   "expected": [
+    "mths_since_recent_revol_delinq",
+    "mths_since_recent_revol_delinq_was_missing",
+    "num_op_rev_tl",
+    "revol_bal",
+    "revol_util"
+   ],
+   "why": "Columns whose names contain the fragment; the rev_tl family spells it differently and is a partial match at best.",
+   "uncertain": true
+  },
+  {
+   "id": "none-weather",
+   "family": "none",
+   "query": "what was the weather like on the day the loan was issued",
+   "expected": [],
+   "why": "The dictionary holds no environmental data of any kind.",
+   "uncertain": false
+  },
+  {
+   "id": "none-branch-staff",
+   "family": "none",
+   "query": "which loan officer approved this application",
+   "expected": [],
+   "why": "Nothing records who at the lender handled a loan.",
+   "uncertain": false
+  },
+  {
+   "id": "none-vehicle",
+   "family": "none",
+   "query": "what make and model of car does the borrower drive",
+   "expected": [],
+   "why": "purpose_car records a loan purpose, not a vehicle; no column describes a car.",
+   "uncertain": false
+  },
+  {
+   "id": "none-social",
+   "family": "none",
+   "query": "how many children does the applicant have",
+   "expected": [],
+   "why": "No household or dependant information exists anywhere in the dictionary.",
+   "uncertain": false
+  }
+ ]
+}

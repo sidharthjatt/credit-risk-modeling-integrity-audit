@@ -1,0 +1,228 @@
+[
+ {
+  "stop_reason": "tool_use",
+  "content": [
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_01",
+    "name": "get_shap_ranking",
+    "input": {
+     "top_n": 20
+    }
+   }
+  ]
+ },
+ {
+  "stop_reason": "tool_use",
+  "content": [
+   {
+    "type": "text",
+    "text": "Taking the columns one at a time to see how each is described before drawing any comparison."
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_02",
+    "name": "lookup_feature",
+    "input": {
+     "feature": "loan_amnt"
+    }
+   }
+  ]
+ },
+ {
+  "stop_reason": "tool_use",
+  "content": [
+   {
+    "type": "thinking",
+    "thinking": "Deciding which columns to retrieve together.",
+    "signature": "sig_mock_thinking_03"
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_03a",
+    "name": "lookup_feature",
+    "input": {
+     "feature": "annual_inc"
+    }
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_03b",
+    "name": "get_feature_shap_detail",
+    "input": {
+     "feature": "annual_inc"
+    }
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_03c",
+    "name": "get_ablation_result",
+    "input": {
+     "feature": "annual_inc"
+    }
+   }
+  ]
+ },
+ {
+  "stop_reason": "tool_use",
+  "content": [
+   {
+    "type": "text",
+    "text": "Widening the search to see which other columns are described in similar terms."
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_04a",
+    "name": "search_data_dictionary",
+    "input": {
+     "query": "balance"
+    }
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_04b",
+    "name": "lookup_feature",
+    "input": {
+     "feature": "total_acc"
+    }
+   }
+  ]
+ },
+ {
+  "stop_reason": "tool_use",
+  "content": [
+   {
+    "type": "text",
+    "text": "Requesting a larger slice of the ranking."
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_05",
+    "name": "get_shap_ranking",
+    "input": {
+     "n": 10
+    }
+   }
+  ]
+ },
+ {
+  "stop_reason": "tool_use",
+  "content": [
+   {
+    "type": "text",
+    "text": "Checking whether a different view of the same data is available."
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_06",
+    "name": "get_feature_correlation",
+    "input": {
+     "feature": "revol_util"
+    }
+   }
+  ]
+ },
+ {
+  "stop_reason": "tool_use",
+  "content": [
+   {
+    "type": "text",
+    "text": "Looking at one column three ways: how it is spread, how it stands on its own, and what it moves with."
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_07a",
+    "name": "get_feature_coverage",
+    "input": {
+     "feature": "emp_length"
+    }
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_07b",
+    "name": "get_feature_target_association",
+    "input": {
+     "feature": "emp_length"
+    }
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_07c",
+    "name": "get_correlated_features",
+    "input": {
+     "feature": "emp_length"
+    }
+   }
+  ]
+ },
+ {
+  "stop_reason": "tool_use",
+  "content": [
+   {
+    "type": "text",
+    "text": "Repeating the three views on columns where each is expected to report something other than a full result."
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_08a",
+    "name": "get_feature_coverage",
+    "input": {
+     "feature": "loan_amnt"
+    }
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_08b",
+    "name": "get_feature_target_association",
+    "input": {
+     "feature": "inq_fi_was_missing"
+    }
+   },
+   {
+    "type": "tool_use",
+    "id": "toolu_mock_08c",
+    "name": "get_correlated_features",
+    "input": {
+     "feature": "loan_amnt",
+     "top_k": 99
+    }
+   }
+  ]
+ },
+ {
+  "stop_reason": "max_tokens",
+  "content": [
+   {
+    "type": "text",
+    "text": "Working through the remaining columns in order, starting with the ones already retrieved and then"
+   }
+  ]
+ },
+ {
+  "stop_reason": "end_turn",
+  "content": [
+   {
+    "type": "text",
+    "text": "That is enough material from the tools. Writing up the assessment now."
+   }
+  ]
+ },
+ {
+  "stop_reason": "refusal",
+  "content": [
+   {
+    "type": "text",
+    "text": "I am not going to continue with this request."
+   }
+  ]
+ },
+ {
+  "stop_reason": "some_future_stop_reason",
+  "content": [
+   {
+    "type": "text",
+    "text": "Partial output before an unfamiliar stop."
+   }
+  ]
+ }
+]

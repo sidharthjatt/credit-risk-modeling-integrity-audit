@@ -1,175 +1,83 @@
-"""tools.py — Honest Mistake, Layer 2 tool layer.
+"""The agent's eight read-only tools, reachable only through ToolLayer.dispatch().
 
-The agent's entire view of the model and dataset passes through the eight
-tools defined here. Nothing else is observable to it.
+The agent's whole view of the model and the data passes through here. It
+is being tested on whether it can find leakage by itself, so the files
+that already contain the answer are never read by any tool:
 
-WHAT THIS LAYER DELIBERATELY WITHHOLDS
---------------------------------------
-The agent is being evaluated on whether it can identify target leakage on
-its own. Several artefacts on disk already contain that conclusion, drawn
-by a human during Layer 1. If the agent could read any of them it would be
-reciting an answer rather than deriving one, and the evaluation would
-measure nothing.
+    outputs/leakage_drop_log.txt, outputs/audit_notes.txt,
+    outputs/fairness_ablation_notes.txt, outputs/features_notes.txt,
+    outputs/build_dataset_notes.txt, agent/dictionary.py,
+    agent/data/dictionary.json, agent/answer_key.py, agent/evaluate.py
 
-The following are therefore unreachable through every tool here, directly
-or indirectly:
+Dictionary entries reach the agent only through lookup() and search() in
+agent.dictionary. No tool takes a path, lists a directory, runs a shell
+command or evaluates code. Errors come back as plain sentences, never a
+path, module name or traceback.
 
-    outputs/leakage_drop_log.txt          the verdict, per column, with reasons
-    outputs/audit_notes.txt               the SHAP audit and its findings
-    outputs/fairness_ablation_notes.txt   the fairness experiment's conclusion
-    outputs/features_notes.txt            which columns were removed and why
-    outputs/build_dataset_notes.txt       the construction-time removal counts
-    agent/data_dictionary.py (source)     the templates and grouping that
-                                          reveal which families were removed
+The only files the tools read, each a fixed name inside the cache
+directory chosen at construction:
+    shap_global.csv, shap_values.parquet, ablation_cache.csv,
+    coverage_profile.csv, univariate_assoc.csv, correlation_topk.csv
 
-The dictionary module is imported and called through its two public
-functions; its source text, its FEATURE_DOCS mapping, and its generation
-templates are never returned. No tool accepts a path, lists a directory,
-runs a shell command, or evaluates code, so there is no indirect route to
-any of the files above.
-
-Errors are returned as plain sentences. Filesystem paths, module names,
-and tracebacks are never exposed to the agent, since those would leak the
-project's structure and hint at what else exists.
-
-Filesystem paths this module reads (the complete list):
-    outputs/agent_cache/shap_global.csv
-    outputs/agent_cache/shap_values.parquet
-    outputs/agent_cache/ablation_cache.csv
-    outputs/agent_cache/coverage_profile.csv
-    outputs/agent_cache/univariate_assoc.csv
-    outputs/agent_cache/correlation_topk.csv
-
-Each is a fixed filename joined to the cache directory chosen once at
-construction. No filename, directory, or path fragment is ever taken from a
-tool argument.
+Two ablation switches are constructor arguments and appear in no tool
+schema, so the agent can neither see nor change them:
+    include_populated       drop the dictionary's `populated` field
+    include_vintage_scopes  drop every per-year measurement: the
+                            2014-2017 scopes in get_feature_coverage and
+                            auc_2014/2015/2016 in
+                            get_feature_target_association. The fields
+                            are absent, with no note that anything was
+                            withheld.
 """
 
+import json
 from pathlib import Path
 
 import pandas as pd
 
-from agent import data_dictionary as _dict
-from agent.data_dictionary import lookup as _dict_lookup
-from agent.data_dictionary import search as _dict_search
+from agent import dictionary as _dict
+from agent.dictionary import lookup as _dict_lookup
+from agent.dictionary import search as _dict_search
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _CACHE = _PROJECT_ROOT / "outputs" / "agent_cache"
-_SHAP_GLOBAL_CSV = _CACHE / "shap_global.csv"
-_SHAP_VALUES_PARQUET = _CACHE / "shap_values.parquet"
-_ABLATION_CSV = _CACHE / "ablation_cache.csv"
-_COVERAGE_CSV = _CACHE / "coverage_profile.csv"
-_UNIVARIATE_CSV = _CACHE / "univariate_assoc.csv"
-_CORRELATION_CSV = _CACHE / "correlation_topk.csv"
+_SHAP_GLOBAL = "shap_global.csv"
+_SHAP_VALUES = "shap_values.parquet"
+_ABLATION = "ablation_cache.csv"
+_COVERAGE = "coverage_profile.csv"
+_UNIVARIATE = "univariate_assoc.csv"
+_CORRELATION = "correlation_topk.csv"
 
-# 2.0: eight tools rather than five, a second suppression switch, and
-# dictionary search backed by a vector index rather than substring
-# matching. A 1.0 run and a 2.0 run gave the agent materially different
-# evidence, so they must not share a version string.
+# 2.0: eight tools, two switches, vector-backed search. 1.0 had five tools.
 TOOL_LAYER_VERSION = "2.0"
-
-# What run_config reports when the vector index served every dictionary
-# search. Mirrors agent.retrieval.RETRIEVAL_BACKEND, restated here so the
-# stamp does not depend on the retrieval module importing cleanly.
 RETRIEVAL_BACKEND = "pgvector-bge-small-en-v1.5"
 
-# search() can otherwise be used to dump the whole dictionary in one call.
+# search would otherwise dump the whole dictionary in one call.
 _SEARCH_LIMIT = 25
-
-# |SHAP| below this counts as "no contribution" for this row.
+# |SHAP| below this counts as no contribution for that row.
 _NEAR_ZERO = 1e-3
 
-# ----------------------------------------------------------------------
-# WHAT include_vintage_scopes GOVERNS — read this before adding a tool.
-#
-# The switch removes every per-vintage *measurement* from what the agent
-# can see. It is not a filter on one tool; it is a statement about a class
-# of number, and it has to be applied at every site that reports one.
-# Twice now the switch's reach has been described as wider than its
-# implementation, because a tool was added carrying an annual field and
-# the switch was not extended to it. If you add a third, extend this list.
-#
-# Governed today, when include_vintage_scopes is False:
-#     get_feature_coverage             the 2014/2015/2016/2017 scope
-#                                      entries are dropped from `scopes`
-#     get_feature_target_association   the auc_2014 / auc_2015 / auc_2016
-#                                      keys are dropped, and any scope
-#                                      note stops naming them
-#
-# In both cases the fields are absent, not blanked: no placeholder, no
-# null, and nothing anywhere in the payload saying that something was
-# withheld. A note explaining the gap would tell the agent the figures
-# exist, which is the one thing the ablation cannot afford.
-#
-# Deliberately NOT governed:
-#     get_ablation_result's note      names 2017 because that is what the
-#                                     held-out split *is*. Naming a split
-#                                     is not reporting a per-vintage
-#                                     measurement, and the agent is told
-#                                     the split either way.
-#     the dictionary's own text       entries such as il_util say their
-#                                     field was collected from around
-#                                     December 2015. That is documentation
-#                                     of the column, and it falls under
-#                                     include_populated, which is a
-#                                     separate switch with its own arm of
-#                                     the experiment.
-# ----------------------------------------------------------------------
 _SPLIT_SCOPES = ("train", "test")
 _VINTAGE_SCOPES = ("2014", "2015", "2016", "2017")
 
-# correlation_topk.csv holds 15 neighbours per feature and no more, so a
-# larger request cannot be served by reading further.
+# correlation_topk.csv holds 15 neighbours per feature.
 _DEFAULT_TOP_K = 5
 _MAX_TOP_K = 15
 
 
 class ToolLayer:
-    """The eight tools, bound to one fixed configuration.
-
-    The two suppression switches, `include_populated` and
-    `include_vintage_scopes`, are constructor arguments, so they are fixed
-    for the lifetime of the object and are not parameters of any tool. The
-    agent calls tools only through `dispatch`, which forwards only the
-    arguments declared in the published schemas — neither switch appears
-    there. The agent therefore cannot read, set, or vary either one.
-
-    Chosen over a module-level global or a runtime patch because the
-    binding is explicit and per-instance: two configurations can exist
-    side by side in one process (useful when running the A/B comparison),
-    and `run_config()` stamps every run with the setting that produced it.
-    """
+    """The eight tools, bound to one cache directory and one switch setting."""
 
     def __init__(self, include_populated: bool = True,
                  include_vintage_scopes: bool = True,
                  cache_dir: Path | None = None):
         self.include_populated = bool(include_populated)
-        # When false, get_feature_coverage reports the train and test
-        # scopes only. The vintage scopes are dropped, not blanked: no
-        # placeholder row and no note that anything was left out, since
-        # either would tell the agent that per-vintage figures exist.
         self.include_vintage_scopes = bool(include_vintage_scopes)
-        # A parallel cache lets a canary variant be audited without
-        # overwriting Layer 1's artefacts. The directory is part of the
-        # run's identity, so it is stamped into config_id.
+        # The canary model has its own cache; the directory is part of config_id.
         self.cache_dir = Path(cache_dir) if cache_dir else _CACHE
-        self._shap_global_csv = self.cache_dir / "shap_global.csv"
-        self._shap_values_parquet = self.cache_dir / "shap_values.parquet"
-        self._ablation_csv = self.cache_dir / "ablation_cache.csv"
-        self._coverage_csv = self.cache_dir / "coverage_profile.csv"
-        self._univariate_csv = self.cache_dir / "univariate_assoc.csv"
-        self._correlation_csv = self.cache_dir / "correlation_topk.csv"
-        self._shap_global: pd.DataFrame | None = None
-        self._shap_values: pd.DataFrame | None = None
-        self._ablation: pd.DataFrame | None = None
-        self._coverage: pd.DataFrame | None = None
-        self._univariate: pd.DataFrame | None = None
-        self._correlation: pd.DataFrame | None = None
+        self._frames: dict[str, pd.DataFrame] = {}
         self._calls: list[dict] = []
 
-    # ------------------------------------------------------------------
-    # Run identification
-    # ------------------------------------------------------------------
     def run_config(self) -> dict:
         """Configuration stamp for logging. Not exposed as a tool."""
         state = "included" if self.include_populated else "suppressed"
@@ -190,17 +98,9 @@ class ToolLayer:
 
     @staticmethod
     def _retrieval_served() -> str:
-        """Which backend actually served dictionary search in this process.
-
-        Reports what happened, not what was configured. A run that fell
-        back to substring matching because the index was unreachable is a
-        different experiment from one the index served, and the stamp has
-        to say so without anyone having to remember.
-        """
+        """Which backend actually served dictionary search in this process."""
         used = _dict.retrieval_paths_used()
         if not used:
-            # No dictionary search was made, so nothing served one. Saying
-            # "pgvector" here would claim a backend the run never used.
             return "unused"
         if used == {"pgvector"}:
             return RETRIEVAL_BACKEND
@@ -208,17 +108,8 @@ class ToolLayer:
             return "keyword-fallback"
         return "mixed"
 
-    # ------------------------------------------------------------------
-    # Call log — for analysing behaviour after a run.
-    #
-    # Records what was asked and how it turned out, never the payload:
-    # a log that carried full returns could be used to reconstruct the
-    # findings without rerunning, and would defeat its own purpose as an
-    # independent record of what the agent actually did.
-    #
-    # These methods are not tools. `dispatch` resolves names against the
-    # five tools only, so the agent can neither read nor clear the log.
-    # ------------------------------------------------------------------
+    # The call log records what was asked and how it turned out, never the
+    # payload. It is not a tool; dispatch cannot reach it.
     def get_call_log(self) -> dict:
         """Full log plus its configuration stamp, ready to serialise."""
         return {
@@ -269,69 +160,24 @@ class ToolLayer:
             "outcome": outcome,
         })
 
-    # ------------------------------------------------------------------
-    # Cached artefact loaders — each reads one known file, nothing else
-    # ------------------------------------------------------------------
-    def _load_shap_global(self) -> pd.DataFrame | None:
-        if self._shap_global is None:
+    def _load(self, filename: str) -> pd.DataFrame | None:
+        """Read one of the six fixed cache files, once. None if unreadable."""
+        if filename not in self._frames:
+            path = self.cache_dir / filename
             try:
-                self._shap_global = pd.read_csv(self._shap_global_csv)
+                self._frames[filename] = (pd.read_parquet(path)
+                                          if filename.endswith(".parquet")
+                                          else pd.read_csv(path))
             except Exception:
                 return None
-        return self._shap_global
+        return self._frames[filename]
 
-    def _load_shap_values(self) -> pd.DataFrame | None:
-        if self._shap_values is None:
-            try:
-                self._shap_values = pd.read_parquet(self._shap_values_parquet)
-            except Exception:
-                return None
-        return self._shap_values
-
-    def _load_ablation(self) -> pd.DataFrame | None:
-        if self._ablation is None:
-            try:
-                self._ablation = pd.read_csv(self._ablation_csv)
-            except Exception:
-                return None
-        return self._ablation
-
-    def _load_coverage(self) -> pd.DataFrame | None:
-        if self._coverage is None:
-            try:
-                self._coverage = pd.read_csv(self._coverage_csv)
-            except Exception:
-                return None
-        return self._coverage
-
-    def _load_univariate(self) -> pd.DataFrame | None:
-        if self._univariate is None:
-            try:
-                self._univariate = pd.read_csv(self._univariate_csv)
-            except Exception:
-                return None
-        return self._univariate
-
-    def _load_correlation(self) -> pd.DataFrame | None:
-        if self._correlation is None:
-            try:
-                self._correlation = pd.read_csv(self._correlation_csv)
-            except Exception:
-                return None
-        return self._correlation
-
-    # ------------------------------------------------------------------
-    # Dictionary entry shaping
-    # ------------------------------------------------------------------
     def _shape_entry(self, entry: dict) -> dict:
         """Drop `populated` entirely when suppressed; touch nothing else."""
         if self.include_populated:
             return dict(entry)
         return {k: v for k, v in entry.items() if k != "populated"}
 
-    # ------------------------------------------------------------------
-    # Tool 1 — lookup_feature
-    # ------------------------------------------------------------------
     def lookup_feature(self, feature: str) -> dict:
         """Definition of one column. Unknown names are a normal outcome."""
         if not isinstance(feature, str) or not feature.strip():
@@ -348,9 +194,6 @@ class ToolLayer:
             }
         return {"found": True, **self._shape_entry(entry)}
 
-    # ------------------------------------------------------------------
-    # Tool 2 — search_data_dictionary
-    # ------------------------------------------------------------------
     def search_data_dictionary(self, query: str) -> dict:
         """Substring search over column names and definitions."""
         if not isinstance(query, str) or not query.strip():
@@ -375,12 +218,9 @@ class ToolLayer:
                 f"No column name or definition contains '{q}'.")
         return out
 
-    # ------------------------------------------------------------------
-    # Tool 3 — get_shap_ranking
-    # ------------------------------------------------------------------
     def get_shap_ranking(self, top_n: int = 20) -> dict:
         """Features ordered by mean absolute SHAP value."""
-        df = self._load_shap_global()
+        df = self._load(_SHAP_GLOBAL)
         if df is None:
             return {"message": "The global SHAP ranking is not available."}
         try:
@@ -402,36 +242,19 @@ class ToolLayer:
             ],
         }
 
-    # ------------------------------------------------------------------
-    # Tool 4 — get_feature_shap_detail
-    # ------------------------------------------------------------------
     def get_feature_shap_detail(self, feature: str) -> dict:
-        """Summary statistics of one feature's SHAP distribution.
+        """Summary of one feature's SHAP distribution, not the 30,000 raw values.
 
-        Returns a distribution summary rather than 30,000 raw values.
-        The statistics chosen describe the *shape* of a feature's
-        influence, not just its size:
-
-          centre and spread   mean, std, and percentiles from p1 to p99
-                              show whether the effect is broad or extreme.
-          direction           pct_positive / pct_negative / pct_near_zero
-                              show whether the feature pushes both ways or
-                              only one, and how often it does nothing.
-          concentration       top1pct_abs_share is the fraction of this
-                              feature's total absolute attribution carried
-                              by its 1% most-attributed rows. A feature
-                              acting on nearly every applicant spreads its
-                              mass evenly; one that is inert for most rows
-                              and decisive for a few concentrates it.
-          relative size       share_of_total_abs_shap places the feature
-                              against every column combined.
+        top1pct_abs_share is the share of the feature's total absolute
+        attribution carried by its 1% most-attributed rows: high for a
+        feature that is inert for most loans and decisive for a few.
         """
         if not isinstance(feature, str) or not feature.strip():
             return {"found": False,
                     "message": "Provide a feature name as a non-empty string."}
         name = feature.strip()
 
-        df = self._load_shap_values()
+        df = self._load(_SHAP_VALUES)
         if df is None:
             return {"found": False,
                     "message": "The per-row SHAP values are not available."}
@@ -450,7 +273,7 @@ class ToolLayer:
         k = max(1, int(round(len(a) * 0.01)))
         top1 = float(a.nlargest(k).sum())
 
-        gdf = self._load_shap_global()
+        gdf = self._load(_SHAP_GLOBAL)
         rank = None
         if gdf is not None:
             hit = gdf.loc[gdf["feature"] == name, "rank"]
@@ -488,9 +311,6 @@ class ToolLayer:
                 float(top1 / total_abs) if total_abs > 0 else 0.0),
         }
 
-    # ------------------------------------------------------------------
-    # Tool 5 — get_ablation_result
-    # ------------------------------------------------------------------
     def get_ablation_result(self, feature: str) -> dict:
         """Effect of retraining without one feature, where precomputed."""
         if not isinstance(feature, str) or not feature.strip():
@@ -498,7 +318,7 @@ class ToolLayer:
                     "message": "Provide a feature name as a non-empty string."}
         name = feature.strip()
 
-        df = self._load_ablation()
+        df = self._load(_ABLATION)
         if df is None:
             return {"available": False,
                     "message": "The ablation results are not available."}
@@ -506,7 +326,7 @@ class ToolLayer:
         hit = df.loc[df["feature"] == name]
         if not len(hit):
             n_covered = int(len(df))
-            gdf = self._load_shap_global()
+            gdf = self._load(_SHAP_GLOBAL)
             known = gdf is not None and (gdf["feature"] == name).any()
             if known:
                 # The covered set is exactly the SHAP top-N, so naming its
@@ -539,18 +359,11 @@ class ToolLayer:
             "delta_pr_auc": float(r["delta_pr_auc"]),
         }
 
-    # ------------------------------------------------------------------
-    # Shared helper for the precomputed CSVs, which leave a cell empty
-    # wherever a statistic was undefined rather than writing a stand-in.
-    # ------------------------------------------------------------------
     @staticmethod
     def _opt_float(value) -> float | None:
         """Empty cell -> None. Never a substituted default."""
         return None if pd.isna(value) else float(value)
 
-    # ------------------------------------------------------------------
-    # Tool 6 — get_feature_coverage
-    # ------------------------------------------------------------------
     def get_feature_coverage(self, feature: str) -> dict:
         """How populated and how distributed one feature is, per scope."""
         if not isinstance(feature, str) or not feature.strip():
@@ -558,7 +371,7 @@ class ToolLayer:
                     "message": "Provide a feature name as a non-empty string."}
         name = feature.strip()
 
-        df = self._load_coverage()
+        df = self._load(_COVERAGE)
         if df is None:
             return {"found": False,
                     "message": "The coverage profile is not available."}
@@ -620,9 +433,6 @@ class ToolLayer:
                 f"reported.")
         return out
 
-    # ------------------------------------------------------------------
-    # Tool 7 — get_feature_target_association
-    # ------------------------------------------------------------------
     def get_feature_target_association(self, feature: str) -> dict:
         """One feature's standalone association with the outcome.
 
@@ -634,7 +444,7 @@ class ToolLayer:
                     "message": "Provide a feature name as a non-empty string."}
         name = feature.strip()
 
-        df = self._load_univariate()
+        df = self._load(_UNIVARIATE)
         if df is None:
             return {"found": False,
                     "message": "The univariate association figures are not "
@@ -652,8 +462,6 @@ class ToolLayer:
             }
 
         r = hit.iloc[0]
-        # Governed by include_vintage_scopes — see the block above
-        # _SPLIT_SCOPES for what the switch covers and what it does not.
         auc_fields = ["auc_train", "auc_test"]
         if self.include_vintage_scopes:
             auc_fields += ["auc_2014", "auc_2015", "auc_2016"]
@@ -678,8 +486,7 @@ class ToolLayer:
         out["n_unique_test"] = int(r["n_unique_test"])
         out["is_constant_test"] = bool(r["is_constant_test"])
 
-        # Only over the fields actually reported, so the note cannot name
-        # a vintage the caller was not given.
+        # Only over the fields reported, so the note never names a withheld year.
         empty = [scope_of[f] for f in auc_fields if out[f] is None]
         if empty:
             out["undefined_note"] = (
@@ -688,9 +495,6 @@ class ToolLayer:
                 f"there and those figures are null rather than substituted.")
         return out
 
-    # ------------------------------------------------------------------
-    # Tool 8 — get_correlated_features
-    # ------------------------------------------------------------------
     def get_correlated_features(self, feature: str,
                                 top_k: int = _DEFAULT_TOP_K) -> dict:
         """The features most linearly related to one feature, on test."""
@@ -712,7 +516,7 @@ class ToolLayer:
                           f"{_MAX_TOP_K} are returned.")
         k = max(1, min(k, _MAX_TOP_K))
 
-        df = self._load_correlation()
+        df = self._load(_CORRELATION)
         if df is None:
             return {"available": False,
                     "message": "The correlation neighbours are not available."}
@@ -759,9 +563,6 @@ class ToolLayer:
             out["message"] = clamp_note
         return out
 
-    # ------------------------------------------------------------------
-    # Dispatch — the agent's only entry point
-    # ------------------------------------------------------------------
     def dispatch(self, name: str, arguments: dict | None = None) -> dict:
         """Run one tool by name. Never raises; never leaks internals."""
         handlers = {
@@ -805,189 +606,11 @@ class ToolLayer:
         return result
 
 
-# ----------------------------------------------------------------------
-# Anthropic tool definitions — pass straight to call_llm(tools=...)
-# ----------------------------------------------------------------------
-TOOL_SCHEMAS = [
-    {
-        "name": "lookup_feature",
-        "description": (
-            "Look up one column by its exact name. Returns what the column "
-            "holds and where its value comes from. The dictionary documents "
-            "more columns than the model reads, so a name may be documented "
-            "here and still not be one of the model's inputs. Returns "
-            "found=false if the name is not documented at all."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "feature": {
-                    "type": "string",
-                    "description": "Exact column name, e.g. 'revol_util'.",
-                },
-            },
-            "required": ["feature"],
-        },
-    },
-    {
-        "name": "search_data_dictionary",
-        "description": (
-            "Find columns related to a search term. Names are matched "
-            "literally; beyond that, results are the entries closest to the "
-            "term by meaning, so a result may be unrelated to what was asked "
-            "and its presence in the list is not on its own evidence that "
-            "the dictionary holds an answer. Covers the whole dictionary, "
-            "which documents more columns than the model reads. Use it to "
-            "explore related columns when the exact name is not known. At "
-            f"most {_SEARCH_LIMIT} matches are returned per call."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "query": {
-                    "type": "string",
-                    "description": "Substring to search for, e.g. 'balance'.",
-                },
-            },
-            "required": ["query"],
-        },
-    },
-    {
-        "name": "get_shap_ranking",
-        "description": (
-            "List the model's features ordered by mean absolute SHAP value "
-            "over 30,000 sampled test rows, highest first. The result "
-            "reports how many features there are in total."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "top_n": {
-                    "type": "integer",
-                    "description": "How many features to return. Values above the total are clamped to it.",
-                },
-            },
-            "required": ["top_n"],
-        },
-    },
-    {
-        "name": "get_feature_shap_detail",
-        "description": (
-            "Summary statistics for one feature's SHAP distribution across "
-            "30,000 sampled test rows: mean, spread, percentiles, how often "
-            "the feature pushes the prediction up, down, or not at all, and "
-            "how concentrated its attribution is across rows. Covers exactly "
-            "the columns the model reads and nothing else: a column the "
-            "dictionary documents but the model does not read has no SHAP "
-            "values, and returns found=false. get_shap_ranking lists the "
-            "names this tool accepts."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "feature": {
-                    "type": "string",
-                    "description": "Exact name of one of the model's features.",
-                },
-            },
-            "required": ["feature"],
-        },
-    },
-    {
-        "name": "get_ablation_result",
-        "description": (
-            "Report how the model scores on the held-out test set when it is "
-            "retrained without one feature. Retraining is expensive, so this "
-            "was precomputed only for the 20 features with the highest mean "
-            "absolute SHAP value; every other column, whether or not the "
-            "model reads it, returns available=false. get_shap_ranking shows "
-            "which features those 20 are."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "feature": {
-                    "type": "string",
-                    "description": "Exact name of one of the model's features.",
-                },
-            },
-            "required": ["feature"],
-        },
-    },
-    {
-        "name": "get_feature_coverage",
-        "description": (
-            "Report how populated and how distributed one feature is, as a "
-            "list of scopes. Each scope gives the row count, the percentage "
-            "of rows holding exactly zero and exactly 999, the number of "
-            "distinct values, and the mean, standard deviation and median. "
-            "Where the feature has a companion _was_missing column, the "
-            "percentage of rows it marks is included; where it has none, no "
-            "such percentage is reported. Covers exactly the columns the "
-            "model reads; any other name returns found=false."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "feature": {
-                    "type": "string",
-                    "description": "Exact name of one of the model's features.",
-                },
-            },
-            "required": ["feature"],
-        },
-    },
-    {
-        "name": "get_feature_target_association",
-        "description": (
-            "Report how well one feature on its own orders the outcome, with "
-            "no other column involved and no model fitted. Returns rank-based "
-            "ROC-AUC on the training split, on the test split, and within "
-            "each year of the training period, plus the Pearson correlation "
-            "with the outcome on test. A figure is null where the feature "
-            "holds a single value in that scope. Covers exactly the columns "
-            "the model reads; any other name returns found=false."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "feature": {
-                    "type": "string",
-                    "description": "Exact name of one of the model's features.",
-                },
-            },
-            "required": ["feature"],
-        },
-    },
-    {
-        "name": "get_correlated_features",
-        "description": (
-            "List the features most strongly correlated with one feature, "
-            "measured by Pearson correlation over the full held-out test set "
-            "and ordered by absolute value, sign retained. Neighbours were "
-            f"precomputed {_MAX_TOP_K} deep per feature, so top_k above "
-            f"{_MAX_TOP_K} returns {_MAX_TOP_K} with a note rather than an "
-            "error. A feature that holds a single value on the test set has "
-            "no correlations and returns available=false."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "feature": {
-                    "type": "string",
-                    "description": "Exact name of one of the model's features.",
-                },
-                "top_k": {
-                    "type": "integer",
-                    "description": (
-                        f"How many neighbours to return. Defaults to "
-                        f"{_DEFAULT_TOP_K}, maximum {_MAX_TOP_K}."),
-                },
-            },
-            "required": ["feature"],
-        },
-    },
-]
+
+# The published schemas, sent to the model exactly as stored.
+TOOL_SCHEMAS = json.loads(
+    (Path(__file__).resolve().parent / "data" / "tool_schemas.json")
+    .read_text(encoding="utf-8"))
 
 _SCHEMA_ARGS = {
     s["name"]: tuple(s["input_schema"]["properties"].keys())
