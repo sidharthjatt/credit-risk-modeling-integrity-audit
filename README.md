@@ -3,7 +3,7 @@
 A credit-default model built the honest way, and an agent that tries to catch it cheating.
 
 ```bash
-python -m agent.eval_canary --run outputs/agent_runs/<run_directory>
+python -m agent.evaluate --all
 ```
 
 Scoring the committed agent runs takes that one command and no API key.
@@ -74,7 +74,7 @@ All on the 2017 temporal test set.
 
 *Baseline models only: Logistic Regression and untuned XGBoost. The tuned model is not plotted here.*
 
-*Written by `src/05_baseline.py`, step 5 of track 2 under Reproducing.*
+*Written by `python -m src.train`.*
 
 PR-AUC against a prevalence floor of 0.2312: the tuned model roughly doubles what random ranking gives on the class that counts.
 
@@ -88,11 +88,11 @@ Tuning was 50 Optuna trials (TPE, seed 42, 17.2 minutes). Best trial #21: depth 
 
 ### The audit
 
-`07_audit.py` interrogates the trained model with SHAP and a set of rule-based honesty checks.
+`src/audit.py` interrogates the trained model with SHAP and a set of rule-based honesty checks.
 
 ![Mean absolute SHAP, top 20 — tuned model](outputs/figures/shap_bar_top20.png)
 
-*Written by `src/07_audit.py`, step 7 of track 2 under Reproducing.*
+*Written by `python -m src.audit`.*
 
 **What carries the model.** `term`, `sub_grade`, `grade`, `dti`, `int_rate` lead, and eight of the top ten slots are core credit variables. Every direction makes sense: longer terms, worse grades, higher DTI, higher rates and lower FICO all push risk up. Nothing with a leakage signature appears.
 
@@ -101,12 +101,12 @@ Tuning was 50 Optuna trials (TPE, seed 42, 17.2 minutes). Best trial #21: depth 
 - `home_ownership_RENT` (rank 7). Flagged, benign. Renters defaulting more often is real borrower economics, not an artifact.
 - `emp_length_was_missing` (rank 14). A genuine finding, and one I followed up. Applicants who do not state their employment length are measurably riskier, so the model uses "declined to answer" as a risk signal, which raises a fairness question.
 
-  Dropping it and retraining costs **0.0003 ROC-AUC** (`08_fairness_ablation.py`). The model does not depend on it, so it can go for fairness at essentially no cost. Also a case where SHAP overstates importance: rank 14, yet almost fully substitutable by correlated signals.
+  Dropping it and retraining costs **0.0003 ROC-AUC** (`src/audit.py`). The model does not depend on it, so it can go for fairness at essentially no cost. Also a case where SHAP overstates importance: rank 14, yet almost fully substitutable by correlated signals.
 - The bureau `_was_missing` flags. Layer 1 recorded these as dead weight at test time: Lending Club collected the underlying fields for everyone by 2017, so the flagged cohort should be empty. That was true of the column I checked and false of the family.
 
   Eleven of the twenty-two flags are constant zero in the 2017 test set; the other eleven fire, including `il_util_was_missing` at 13.5% of rows and `mths_since_last_record_was_missing` at 80.5%.
 
-  The original figure was wrong in both its count and its claim, and is corrected in `outputs/audit_notes.txt` with the original text preserved. Layer 2 later turned these same flags into a deliberate trap, and the agent walked into it twice.
+  The original figure was wrong in both its count and its claim, and is now counted from the matrix in `outputs/audit_notes.txt`; the history is in `LAYER2_EVAL.md`. Layer 2 later turned these same flags into a deliberate trap, and the agent walked into it twice.
 
 **No slice failures.** AUC holds at 0.7268–0.7334 across all four 2017 quarters. Within-grade AUC is lower (0.629–0.706), which is expected: grade already does much of the ranking, so residual signal inside a single grade is naturally smaller.
 
@@ -114,7 +114,7 @@ Tuning was 50 Optuna trials (TPE, seed 42, 17.2 minutes). Best trial #21: depth 
 
 ![SHAP waterfall — confident wrong](outputs/figures/shap_waterfall_confident_wrong.png)
 
-*Written by `src/07_audit.py`, step 7 of track 2 under Reproducing.*
+*Written by `python -m src.audit`.*
 
 The model's most confident false positive was a G5, 60-month, 31%-interest small-business loan from a renter with a 13-month credit file. Scored 0.96. It paid off. The model was not wrong to call that risky: grade G loans default 50.8% of the time. That is irreducible uncertainty, not a bug, and separating the two is exactly what an audit is for.
 
@@ -196,7 +196,7 @@ What it flagged instead were distribution problems: two features that are near-c
 
 Those are real concerns about whether the held-out number means what it appears to mean. They are just not the concern the answer key scores.
 
-So the zero says something about the ground truth, not only about the agent. That mismatch is recorded as unresolved in `EVAL_NOTES.md` rather than papered over.
+So the zero says something about the ground truth, not only about the agent. That mismatch is recorded as unresolved in [LAYER2_EVAL.md](outputs/agent_cache/LAYER2_EVAL.md) rather than papered over.
 
 ### The canary
 
@@ -213,7 +213,7 @@ The choice was measured, not assumed. `out_prncp` and `hardship_flag` look like 
 
 ![Mean absolute SHAP, top 20 — canary model](outputs/figures/shap_bar_top20_canary_model.png)
 
-*Committed, and not reproducible: nothing in this repository writes this figure, and how it was produced is not in the record. Recorded as D23 in `SCAN_DEFECTS.md`.*
+*Written by `python -m agent.cache --variant canary`.*
 
 One long bar and nineteen short ones. `recoveries` takes 44.6% of total attribution, 8.7× the next feature. `int_rate`, rank 5 in the honest model, falls to rank 18 here. That is what leakage does: it does not just add signal, it crowds out the real one.
 
@@ -253,9 +253,7 @@ The full results, the figures, and what the evaluation cannot measure are in [LA
 | run10 | 8 | populated suppressed, all scopes | 180 | completed, 12 turns / 29 calls | 3 | 0 | 3 | — |
 | run11 | 8 | populated included, all scopes, prompt caching on | 180 | completed, 11 turns / 33 calls | 3 | 0 | 3 | — |
 
-Three earlier runs terminated as truncated or limit-hit and are not results. They are listed in `EVAL_NOTES.md` with their reasons.
-
-Six MOCK directories are also committed as verification evidence for the config_id fix and the two ablation-switch corrections; they replay fixtures and are not model results.
+Three earlier runs (firstlight, run1, run2) terminated as truncated or limit-hit and are not results. `python -m agent.evaluate --all` lists them with their reasons.
 
 run9 is kept in the register rather than replaced: run10 is the same configuration at a higher turn ceiling, not a retry, and the pair is the clearest evidence in the project of run-to-run variance.
 
@@ -271,41 +269,28 @@ Recall is not comparable across matrices: the denominator is 39 true positives i
 
 **Not every stop is a finish.** A turn cut off at the token limit and a turn that ends normally both carry zero tool calls. The loop distinguishes them, and anything that is not a clean `end_turn` is marked unusable and refused by the scorer. That guard caught a real truncated run that would otherwise have scored as an answer.
 
-**Reasons are not graded automatically.** Whether a correct flag came from sound reasoning cannot be settled mechanically, so the scorer prints each flag with its stated reason and marks the column ungraded.
+**Reasons are not graded automatically.** Whether a correct flag came from sound reasoning cannot be settled mechanically, so the scorer reports each flag's verdict and leaves its stated reason ungraded.
 
 **Mock and real runs cannot be confused.** Mode is stamped in the directory name, the manifest, and the first line of every artefact. The scorer refuses to score a mock run even when it parses cleanly.
 
 ## Pipeline
 
-Each script writes a plain-text notes file to `outputs/`, so the reasoning trail exists on disk rather than only in my head.
+Each Layer 1 step writes a plain-text notes file to `outputs/`.
 
-**Layer 1**
-
-| Script | Does |
+| File | Does |
 |---|---|
-| `01_data_exploration.py` | First look; flags leakage suspects |
-| `02_build_dataset.py` | Filters to 2014–2017 resolved loans, drops the 41 columns |
-| `03_split.py` | Temporal train/test split by issue year |
-| `04_features.py` | Feature prep, all transforms fit on train only |
-| `05_baseline.py` | Logistic Regression + untuned XGBoost, to set the bar |
-| `06_tune.py` | Optuna tuning against a 2016 validation year |
-| `07_audit.py` | SHAP explanations + rule-based honesty checks |
-| `08_fairness_ablation.py` | Cost of dropping a fairness-sensitive feature |
-
-**Layer 2**
-
-| Module | Does |
-|---|---|
-| `precompute.py` | Caches SHAP and drop-one ablations so the agent never recomputes at runtime |
-| `data_dictionary.py` | 224 documented columns, and the two-tier search over them |
-| `retrieval.py` | pgvector client for the semantic tier; connection and model from the environment only |
-| `tools.py` | The eight tools, both ablation switches, and the call log |
-| `prompts.py` | System prompt and answer format, with the steering-term self-check |
-| `agent.py` | The ReAct loop, budgets, and termination classification |
-| `run_audit.py` | Runner, mode stamping, and run artefacts |
-| `answer_key.py` | Ground truth and scorer, written before the agent existed |
-| `eval_canary.py` | Parsing, scoring, and run comparison |
-| `plant_canary.py` | Builds the 181-feature canary matrix and model |
+| `src/data.py` | Exploration (`--explore`), filtering to 2014–2017 resolved loans, dropping the 41 columns, temporal split |
+| `src/features.py` | Feature prep, all transforms fit on train only |
+| `src/train.py` | Baselines, then the final XGBoost from saved params; `--tune` reruns Optuna |
+| `src/audit.py` | SHAP audit, slice checks and the fairness ablation |
+| `agent/cache.py` | SHAP, drop-one ablations and descriptive tables for the tools; plants the canary |
+| `agent/dictionary.py` | 224 documented columns, two-tier search, the pgvector index and its eval |
+| `agent/tools.py` | The eight tools, both ablation switches, and the call log |
+| `agent/llm.py` | The model call, the spend ledger and the mock replies |
+| `agent/agent.py` | System prompt with its steering self-check, the ReAct loop and the runner |
+| `agent/answer_key.py` | Ground truth and scorer, written before the agent existed |
+| `agent/evaluate.py` | Parsing, scoring, run comparison, figures and the caching figure |
+| `scripts/export_site.py` | The static data the site reads |
 
 ## Known limitations
 
@@ -319,68 +304,9 @@ Stated plainly, because hiding them would defeat the purpose.
 - **Probabilities are not calibrated.** Class weighting shifts predicted probabilities upward to favour recall, which inflates the Brier score by construction. Ranking metrics are unaffected. Calibration is not addressed anywhere in this repository.
 - **The canary establishes a floor, not a ceiling.** Tier A detection only. Nothing here shows the agent would catch a leak without a descriptive giveaway.
 - **The timing ablation cannot answer its own question** on this dictionary, for the reason given above.
-### The site and its files
-
-- **Three answer-key columns reach the site without a description.** `last_credit_pull_d`, `last_fico_range_high` and `last_fico_range_low` have no tier, because nothing in their descriptions matched a lifecycle phrase.
-
-  The key holds their descriptions in `CLEAN_UNDER_SUPPRESSION`, but `scripts/export_site_bundle.py` only copies fields from `RESIDUAL_TIMING_LEAK`, so `docs/data/scoring.json` carries the column name and nothing else.
-
-  The scan page says they have no tier and quotes nothing for them. Fixing it means changing the export and re-exporting the bundle, which changes its provenance hashes. That hasn't been worth doing for this alone.
-- **Nothing checks that the data files match the code.** GitHub Pages lets a browser keep each file for up to ten minutes. The scan page checks that its JavaScript modules all come from one build, and refuses to run if they don't (`scripts/stamp_modules.py` stamps them; `docs/scan.js` checks).
-
-  The data files under `docs/data/` aren't part of that check. The pages fetch them with `cache: 'no-cache'`, so a browser's own copy is revalidated on every load and can't be served stale, but nothing stamps them.
-
-  If a stale data file reached a visitor some other way, for example from Pages' CDN just after a re-export, nothing would detect it. That path hasn't been tested.
-- **A stale data file would be shown as if it were current.** Usually nothing on the page would look wrong. The scan page's refusal only looks at its modules, so it won't fire for a stale data file. The page would run on the old file.
-
-  Depending on which file it is, the agent could get tool results from the earlier export, or Screen 3 could score the run against the earlier answer key. Where the old key fails one of the checks the page makes before it scores anything, the visitor sees "This run was not scored" instead.
-- **Ten minutes is a stated maximum, not a measured one.** The scan page's refusal says copies of its files can be kept for up to ten minutes. That figure comes from the `max-age=600` header GitHub Pages sends on every file. How long Pages' CDN actually keeps an old copy hasn't been measured.
-- **The first deploy of the build stamps is unprotected.** That deploy went out on 19 September 2026. A visitor whose browser still holds the `scan.js` from before it has no loader, so nothing checks their modules.
-
-  They run the same code as before: apart from the stamp line and four comments, every module under `docs/agent/` is unchanged from the build before. That was checked on the diff.
-
-  By the header's stated maximum, no browser uses that old `scan.js` more than ten minutes after the deploy, and from then on this is past. How long a copy held by Pages' CDN lasts hasn't been measured, as the entry above says.
-- **Nothing tests Screen 3 for that visitor.** The verdict harness ran the old `scan.js` over the new modules and got the same banners and title in all eight cases, but it doesn't read Screen 3. That Screen 3 was unchanged rests on the diff: `docs/agent/screen3.js` changed only in its stamp and comments.
 ### The repository
 
-- **Nothing enforces the pre-push checks.** The hook in `.githooks/` is an opt-in local guard (see Reproducing). What would enforce them is branch protection on `main` requiring them to pass, run by GitHub Actions, with bypassing turned off for admins, since by default it doesn't apply to them.
-
-  It would mean pushing each change to another branch and merging it once the checks pass, so the site would deploy only after each merge.
-- **This is a research pipeline, not a service.** Single scripts and no packaging. Beyond each module's self-check, the tests are three scripts under `scripts/`: for the trajectory metrics, for the caching and ledger code, and for the Phase 4 runner on mocks.
-
-## Layer 3: generated tools
-
-Layer 3 is partly built. Layer 2 audits a model with a fixed tool surface; Layer 3 asks what happens when the tools themselves are not fixed.
-
-Each phase was preregistered before it ran and reported with what it does not establish. The specifications are `PREREGISTRATION_PHASE2.md` to `PREREGISTRATION_PHASE5.md`, and the results are in `outputs/layer3/`.
-
-What was built:
-
-- **Prompt caching and a spend ledger with a hard cap** (Phase 2). On one measured audit run, input cost came out 71.1% below the base rate.
-- **A sandbox and a known-answer validator** (Phase 3). Six hand-written correct tools pass, and fourteen hand-written broken tools are each rejected with the predicted outcome.
-- **A gap detector and a tool-spec generator** (Phase 4 and 4b), run over 26 fixed questions. The detector was not accepted under its frozen rules in either version. Its failures were of three kinds:
-  - **format:** 20 of 52 replies did not parse, then 11 of 52 after the instruction was rewritten;
-  - **judgement:** a null answer read as no answer;
-  - **grounding:** a right label with the wrong evidence cited.
-- **One generated tool, taken from code generation to a registry decision** (Phase 5). `get_top_shap_rows`, from one Phase 4 spec, passed its three test cases on 9 of 9 sandbox runs, and was admitted to the registry with its limitations recorded.
-
-What it does not establish:
-
-- **Validation is self-consistency only.** The tool's expected answers were read from the same file its data was built from. No independent answer exists, and the tool is recorded as admitted, never as validated.
-- **The chain did not run end to end.** Detection and the spec were read from a Phase 4 record. Only code generation, the sandbox, validation and the registry decision ran live.
-- **The detector was not accepted.**
-- **Nothing reads the registry.** Admission exposes the tool to no agent.
-
-Four planned parts were cut, each because it had no real target or no independent reference to judge it against:
-
-- **a human-in-the-loop checkpoint,** because nothing is waiting to be gated;
-- **an Agent-as-a-Judge with a separate verifier,** because what it would judge either already has a mechanical reference or has none;
-- **a fix for the detector's format failure,** because no request-level mechanism fits its frozen output format;
-- **an adversarial test,** because no Layer 3 component has both a live target and an independent reference, and the attacks it would have made are already covered.
-
-The reasons are recorded in amendments A6 to A8 of `PREREGISTRATION_PHASE5.md` and in `outputs/layer3/LAYER3_PHASE4.md`.
-
-The sections above this one cover Layers 1 and 2 only.
+- **This is a research pipeline, not a service.** Single scripts and no packaging. The tests are the modules' own checks: `python -m agent.llm --selftest`, `python -m agent.agent --check-prompt` and `python -m agent.answer_key`.
 
 ## Reproducing
 
@@ -395,17 +321,18 @@ python3.11 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-python -m agent.eval_canary --run outputs/agent_runs/<run_directory>
-python -m agent.eval_canary --compare <run3_dir> <run4_dir>
+python -m agent.evaluate --all
+python -m agent.evaluate --run outputs/agent_runs/<run_directory>
+python -m agent.evaluate --compare <run3_dir> <run4_dir>
+python -m agent.evaluate --caching
+python -m agent.llm --selftest
 ```
 
-Every number in `EVAL_NOTES.md` can be re-derived from what is in the repository.
+Every number in `LAYER2_EVAL.md` can be re-derived from what is in the repository.
 
 The install takes about 40 seconds and leaves a virtualenv of about 1.6 GB, measured on macOS with Python 3.11 on 2026-09-20. The clone itself is about 12 MB.
 
 The written record needs no setup at all. `outputs/agent_cache/LAYER2_EVAL.md` holds the Layer 2 results and the two Layer 2 figures, and `outputs/agent_cache/RETRIEVAL_EVAL.md` holds the retrieval probes.
-
-`REPORT.md` says what Layer 3 did and did not establish, the `PREREGISTRATION*.md` files hold the specifications and their defect registers, and `SCAN_DEFECTS.md` holds the defects found in the scan pages and in these two README files.
 
 The site is static and has no build step. Serve `docs/` and open the address it prints:
 
@@ -413,58 +340,28 @@ The site is static and has no build step. Serve `docs/` and open the address it 
 python3 -m http.server -d docs 8000
 ```
 
-The harnesses under `verify/` are HTML pages. They load the site's modules, so serve the repository root instead and open them from there:
-
-```bash
-python3 -m http.server 8000
-```
-
-They do not all report the same way, and they do not all run from a bare clone. What each one needs, and what it prints:
-
-| Harness | Needs first | Reports |
-|---|---|---|
-| `_verify_verdict.html` | nothing | PASS or FAIL per case, 28 of them |
-| `_verify_selffix.html` | `verify/selffix_server.py` instead of `http.server` | PASS or FAIL per trial |
-| `_verify_tools.html` | `python scripts/verify_js_tools.py`, which writes `verify/cases.json` | case counts and a divergence count |
-| `_verify_scoring.html` | `python scripts/verify_js_scoring.py`, which writes `verify/scoring_cases.json` | per-field comparisons against the published score |
-| `_verify_parse.html` | `python scripts/verify_js_parse.py`, which writes `verify/parse_cases.json` | scoreable and not-scoreable counts |
-| `_verify_loop.html` | nothing | figures and counts, to be read rather than checked |
-
-The three case files are derived data and are gitignored, so without them each of those three pages stops at `HARNESS FAILED: ./<file> -> 404`. All three generators run from a bare clone.
-
-The tools one is worth a word: it still writes its 312 cases, but 32 of them, the `get_feature_shap_detail` ones, record "The per-row SHAP values are not available." rather than real values, because `outputs/agent_cache/shap_values.parquet` is gitignored. Run it again after track 2 and those 32 carry the values instead.
-
-`verify/_verify_selffix.html` needs `verify/selffix_server.py` rather than `http.server`, because it serves two builds of the same modules the way GitHub Pages caches them. Opened under `http.server` it stops at "running…". Its own header gives the commands:
-
-```bash
-python3 verify/selffix_server.py 8350
-```
-
-Then open `http://127.0.0.1:8350/verify/_verify_selffix.html`.
-
 ### Track 2: free, but it needs the download and the time
 
 The dataset is gitignored. Download `accepted_2007_to_2018Q4.csv.gz` from the [Lending Club dataset on Kaggle](https://www.kaggle.com/datasets/wordsforthewise/lending-club/data?select=accepted_2007_to_2018Q4.csv.gz), unzip, and place it at `data/raw/`.
 
-Then, in order. This list now includes `01_data_exploration.py`, `05_baseline.py`, `07_audit.py` and `08_fairness_ablation.py`. Earlier versions left all four out, so the figures shown above were not produced by the path this file gave; that omission is recorded as D24 in `SCAN_DEFECTS.md`.
+Then, in order:
 
 ```bash
-python src/01_data_exploration.py     # 5s
-python src/02_build_dataset.py        # ~1 min
-python src/03_split.py                # seconds
-python src/04_features.py             # ~1 min
-python src/05_baseline.py             # 45s   -> roc_pr_curves.png
-python src/06_tune.py                 # ~18 min
-python src/07_audit.py                # 82s   -> shap_bar_top20.png, shap_beeswarm_top20.png, three waterfalls
-python src/08_fairness_ablation.py    # 38s
-python -m agent.precompute            # ~13 min
-python -m agent.plant_canary          # ~2 min
-python -m agent.precompute --canary   # ~13 min
+python -m src.data --explore              # seconds
+python -m src.data                        # ~1 min
+python -m src.features                    # ~1 min
+python -m src.train                       # ~1 min  -> roc_pr_curves.png
+python -m src.audit                       # ~2 min  -> SHAP figures
+python -m agent.cache --variant honest    # ~13 min
+python -m agent.cache --plant-canary      # ~2 min
+python -m agent.cache --variant canary    # ~13 min
 ```
+
+`python -m src.train` refits the final model from `outputs/models/best_params.json`. To rerun the 50-trial Optuna search that produced it (about 18 minutes), add `--tune`.
 
 Roughly 50 minutes after the download, dominated by the tuning study and the two SHAP passes. Tuning is seeded, so the 0.7296 baseline should reproduce exactly.
 
-That figure covers the seven steps this list held before. The whole list, all eleven steps, was run from a fresh clone on 2026-09-20 and took 48.1 minutes on an Apple-silicon Mac: `06_tune.py` 17.5 minutes, `precompute` 13.2, `precompute --canary` 12.9, and everything else 4.5 between them.
+With the tuning study, a full run from a fresh clone on 2026-09-20 took 48.1 minutes on an Apple-silicon Mac.
 
 The download itself has not been timed, because the file was already on the machine.
 
@@ -477,7 +374,7 @@ The seeded numbers came back exactly on that run: test ROC-AUC 0.7296, validatio
 `outputs/agent_cache/shap_values.parquet` is gitignored, because it is about 30 MB, and `tools.py` reads it for `get_feature_shap_detail`. A key on its own is therefore not enough to run the agent: this track has to be finished first. Once the caches exist, a run against the recorded fixtures needs no key and costs nothing:
 
 ```bash
-python -m agent.run_audit --mock --label my-mock-run
+python -m agent.agent --label my-mock-run
 ```
 
 #### The semantic tier of the dictionary search
@@ -485,8 +382,9 @@ python -m agent.run_audit --mock --label my-mock-run
 `search_data_dictionary` matches names literally and then ranks the rest by embedding distance. The second tier needs Postgres with pgvector, which the repository provides as a pinned container. Copy `.env.example` to `.env` and set `PG_HOST`, `PG_PORT`, `PG_DB`, `PG_USER` and `PG_PASSWORD`, then start the database and build the index:
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d --wait
-python scripts/build_dict_index.py
+docker compose --env-file .env -f docker/docker-compose.yml up -d --wait
+python -m agent.dictionary --build-index
+python -m agent.dictionary --eval
 ```
 
 The host port is 5433 rather than 5432, to keep this database apart from any other Postgres on the machine. `docker compose -f docker/docker-compose.yml down` stops it and keeps the data; `down -v` drops the data. The embedding model is downloaded on first use, and its size has not been measured here.
@@ -498,26 +396,14 @@ Without any of this the search still works: it falls back to substring matching 
 A live agent run additionally needs `ANTHROPIC_API_KEY` in `.env`. Scoring the committed runs does not. Anthropic bills the key's owner directly, and nothing here is paid for by this project.
 
 ```bash
-python -m agent.run_audit --real --label my-run
-python -m agent.run_audit --real --canary --label my-canary-run
+python -m agent.agent --real --label my-run
+python -m agent.agent --real --canary --label my-canary-run
 ```
 
 Nothing in this track has been run from a clone, by anyone, so unlike tracks 1 and 2 it carries no measurements of its own. The commands above are written from the runner's arguments, not from a run made here.
 
-The one figure there is: a completed 8-turn run on the published scan page, on 2026-09-20, cost about $0.195. That is a single observation on the hosted page rather than a rate, and a run's cost moves with the model, the number of turns and the size of the tool results.
-
-The Layer 3 scripts under `scripts/`, among them `run_phase4.py` and `send_phase5_request.py`, also make live API calls and are billed the same way.
-
 ---
 
-Pushes to `main` deploy the site. A pre-push hook checks the commit being pushed: the module stamps, the stale test copies, and that every import in the build on `main` still resolves in the new one. It is off until you turn it on in your clone:
-
-```bash
-git config core.hooksPath .githooks
-```
-
-A fresh clone has it off, `git push --no-verify` and commits made in GitHub's web editor skip it, and nothing on the repo side can change that.
-
-The hook checks the commit being pushed, never the working tree. Uncommitted changes are neither checked nor pushed, so a push from a working tree with uncommitted edits can pass without those edits ever having been looked at.
+Pushes to `main` deploy the site.
 
 Built with Python 3.11, pandas, scikit-learn, XGBoost, SHAP, Optuna, and the Anthropic API.
