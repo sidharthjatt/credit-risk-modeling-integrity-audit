@@ -166,24 +166,6 @@
  },
  "runs": [
   {
-   "label": "firstlight",
-   "scored": false,
-   "reason": "This run ended as 'call_limit' (last stop_reason 'tool_use'), so the agent never signalled that it had finished. A partial answer is not an answer and is not scored.",
-   "flags": []
-  },
-  {
-   "label": "run1",
-   "scored": false,
-   "reason": "This run ended as 'truncated' (last stop_reason 'max_tokens'), so the agent never signalled that it had finished. A partial answer is not an answer and is not scored.",
-   "flags": []
-  },
-  {
-   "label": "run2",
-   "scored": false,
-   "reason": "This run ended as 'call_limit' (last stop_reason 'tool_use'), so the agent never signalled that it had finished. A partial answer is not an answer and is not scored.",
-   "flags": []
-  },
-  {
    "label": "run3",
    "scored": true,
    "parse_warnings": [],

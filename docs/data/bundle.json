@@ -1,10 +1,10 @@
 {
- "exported_at": "2026-11-29T05:43:06+05:30",
- "exported_from_commit": "b1c77078dd73c09b97a60f42930865b3d0abb505",
+ "exported_at": "2026-11-29T16:48:35+05:30",
+ "exported_from_commit": "2c21bc5d5813bc756e908ace5d48b596e4166963",
  "uncommitted_changes_in_source_paths": [],
- "export_script_sha256": "faad4759bde6ab5a49281faf51a9810acaaba268a78aa9f07439c1221e7c4d02",
+ "export_script_sha256": "f48b07eb66e980d4d9d73a8ea1c308f3a79d865a9ffd91f7f78a510da6db5084",
  "scoring_sources_sha256": {
-  "outputs/leakage_drop_log.txt": "de4112f82ae2934f29328f32790ab8a57285e26426da785f41a985a84c4b24f1",
+  "outputs/leakage_drop_log.txt": "175e049d8fbecd56c3959419f718510638027b9407c395955b69c16f8be54b33",
   "agent/data/dictionary.json": "80e6a88208cdd0d26dbded59a395361f9db3899e4a2c0ea1143a9cd1ab5a1071",
   "agent/answer_key.py": "57ffd24ed0cfb376f319ae949f28252710227de36a01f3371ab6d487e7dd6390",
   "agent/evaluate.py": "e44a683cc9ba874c0b9d8e8e6ba0a279bcd87bd5e96cf65a54470493ca421d00",
@@ -17,10 +17,10 @@
   "fields": [
    "thinking[].signature"
   ],
-  "bytes_removed": 679380,
+  "bytes_removed": 565592,
   "why": "Opaque encoded blobs the API returns with each thinking block, used when a conversation is continued on the same model. A reader cannot use them. They were 43.6% of the bytes of the runs' messages.json files."
  },
- "reasoning_note": "Thinking blocks hold summaries, not raw reasoning: the runner asked for summarised display (agent/llm.py, THINKING). In firstlight and run1 every thinking summary is empty in the record.",
+ "reasoning_note": "Thinking blocks hold summaries, not raw reasoning: the runner asked for summarised display (agent/llm.py, THINKING).",
  "cannot_carry": [
   {
    "what": "the system prompt text",
@@ -33,20 +33,7 @@
   {
    "what": "tool results for calls in the final turn of stopped runs",
    "why": "The run was stopped before those calls executed, so no result exists.",
-   "by_run": {
-    "firstlight": {
-     "tool_calls_without_results": 7,
-     "ends_on_role": "assistant"
-    },
-    "run1": {
-     "tool_calls_without_results": 4,
-     "ends_on_role": "assistant"
-    },
-    "run2": {
-     "tool_calls_without_results": 4,
-     "ends_on_role": "assistant"
-    }
-   }
+   "by_run": {}
   },
   {
    "what": "a final answer turn for run9-honest-nopop",
@@ -55,12 +42,9 @@
   }
  ],
  "files": [
-  "runs/firstlight.json",
   "runs/index.json",
-  "runs/run1.json",
   "runs/run10-honest-nopop-30turns.json",
   "runs/run11-honest-cached.json",
-  "runs/run2.json",
   "runs/run3.json",
   "runs/run4-ablated.json",
   "runs/run5-canary.json",
