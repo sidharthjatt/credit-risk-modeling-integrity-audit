@@ -25,6 +25,3 @@ __pycache__/
 
 # macOS
 .DS_Store
-
-# Local editor and preview config
-.claude/
