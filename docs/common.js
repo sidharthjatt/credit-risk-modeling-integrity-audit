@@ -47,6 +47,16 @@ function bytes(n) {
   return Number(n).toLocaleString('en-US');
 }
 
+/* The word that agrees with a count: plural(1, 'run', 'runs') is 'run'. */
+function plural(n, one, many) {
+  return Number(n) === 1 ? one : many;
+}
+
+/* 'was' for a count of 1, 'were' otherwise. */
+function wasWere(n) {
+  return plural(n, 'was', 'were');
+}
+
 /* A datetime as written in the record, with no conversion or re-formatting:
    the export wrote an offset and re-rendering it would change what it says. */
 function asRecorded(s) {
@@ -110,7 +120,8 @@ function renderProvenance(bundle) {
     el('h4', { text: 'What was stripped, and why' }),
     el('p', { class: 'prov-line' },
       el('b', { text: (stripped.fields || []).join(', ') }),
-      ': ', bytes(stripped.bytes_removed || 0), ' bytes removed.'),
+      ': ', bytes(stripped.bytes_removed || 0), ' ',
+      plural(stripped.bytes_removed || 0, 'byte', 'bytes'), ' removed.'),
     el('p', { class: 'note', text: stripped.why || '' }),
     bundle.reasoning_note ? el('p', { class: 'note', text: bundle.reasoning_note }) : null
   );

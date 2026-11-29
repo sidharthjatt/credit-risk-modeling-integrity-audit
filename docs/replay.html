@@ -87,8 +87,8 @@
   out.append(el('div', {},
     el('h1', { text: label }),
     el('p', { class: 'lede' },
-      facts.model, ' · ', String(facts.turns), ' turns · ', String(facts.tool_calls),
-      ' tool calls · started ', asRecorded(facts.started), ', finished ', asRecorded(facts.finished), '.'),
+      facts.model, ' · ', String(facts.turns), ' ', plural(facts.turns, 'turn', 'turns'), ' · ',
+      String(facts.tool_calls), ' ', plural(facts.tool_calls, 'tool call', 'tool calls'), ' · started ', asRecorded(facts.started), ', finished ', asRecorded(facts.finished), '.'),
     el('p', {},
       canary.present ? pill('present', 'canary present') : pill('absent', 'canary absent'),
       ' ',
@@ -113,7 +113,9 @@
   if (run.tool_calls_without_results > 0 && unrunCalls) {
     const per = unrunCalls.by_run[label];
     gaps.append(el('div', { class: 'caveat' },
-      el('b', {}, per.tool_calls_without_results + ' tool calls in this run have no result. '),
+      el('b', {}, per.tool_calls_without_results + ' '
+        + plural(per.tool_calls_without_results, 'tool call in this run has', 'tool calls in this run have')
+        + ' no result. '),
       unrunCalls.why, ' The last recorded message in this run has the role ',
       per.ends_on_role, '.'));
   }
@@ -125,7 +127,8 @@
   if (noSystemPrompt) {
     gaps.append(el('div', { class: 'caveat' },
       el('b', {}, 'The system prompt is not reproduced. '), noSystemPrompt.why,
-      ' The manifest records it as ', String(facts.system_prompt_chars), ' characters.'));
+      ' The manifest records it as ', String(facts.system_prompt_chars), ' ',
+      plural(facts.system_prompt_chars, 'character', 'characters'), '.'));
   }
   if (!run.per_turn_usage && noPerTurn) {
     gaps.append(el('div', { class: 'caveat' },
@@ -141,7 +144,7 @@
     out.append(el('p', { class: 'note' },
       'These are parsed from the final answer below, and each verdict is the scorer’s own. '
       + '"Not credited" means the column is not one of the answer key’s '
-      + scoring.counts.true_positives + ' leaking columns. It says nothing about whether the argument is sound.'));
+      + scoring.counts.true_positives + ' leaking ' + plural(scoring.counts.true_positives, 'column', 'columns') + '. It says nothing about whether the argument is sound.'));
 
     for (const f of scored.flags) {
       const dl = el('dl', {},
@@ -218,7 +221,8 @@
           const text = formatResult(b.result);
           call.append(el('details', Object.assign(
             { class: 'result' }, text.length < 400 ? { open: 'open' } : {}),
-            el('summary', { text: (b.result_is_error ? 'Error result' : 'Result') + ', ' + bytes(text.length) + ' characters' }),
+            el('summary', { text: (b.result_is_error ? 'Error result' : 'Result') + ', ' + bytes(text.length) + ' '
+              + plural(text.length, 'character', 'characters') }),
             el('div', { class: 'inner' }, el('pre', { class: 'tall', text }))));
         }
         body.append(call);

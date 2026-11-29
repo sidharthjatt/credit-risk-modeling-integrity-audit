@@ -47,7 +47,7 @@
   <h2>What the agent flagged</h2>
 
   <p>Across the scored runs the agent raised <span id="flag-total" class="mono"></span>
-  flags, and the answer key credits <span id="credited-total" class="mono"></span> of
+  <span id="flag-noun">flags</span>, and the answer key credits <span id="credited-total" class="mono"></span> of
   them. I would not call the rest errors. The key knows about one kind of problem
   only, the columns I removed because they hold information from after the loan
   was made, so a flag it does not credit is outside that list. Whether the flag
@@ -114,24 +114,27 @@
       el('p', {}, 'The leaking column ',
         el('code', { text: plantedColumns.join(', ') }),
         ' was planted into ', String(present.length), ' of the ', String(runs.length),
-        ' runs. The agent flagged it in every one of them.'),
-      el('p', {}, 'All ', String(present.length), ' were scored, and they are not repeats of ',
+        ' ', plural(runs.length, 'run', 'runs'), '. The agent flagged it in every one of them.'),
+      el('p', {}, 'All ', String(present.length), ' ', wasWere(present.length), ' scored, and they are not repeats of ',
         'one setup. They differ in the tool layer and in what the coverage tools could return.')),
     el('div', { class: 'card counter' },
       el('h3', { text: 'Where there was not' }),
       el('div', { class: 'figure', text: 'none of ' + keySize }),
-      el('p', {}, 'In the other ', String(absent.length), ' runs the column was absent, and ',
-        'so were all ', String(keySize), ' of the answer key’s leaking columns, because none of ',
+      el('p', {}, 'In the other ', String(absent.length), ' ', plural(absent.length, 'run', 'runs'),
+        ' the column was absent, and so ', wasWere(keySize), ' all ', String(keySize),
+        ' of the answer key’s leaking columns, because none of ',
         'them is in the 180-feature data the agent was given.'),
       el('p', {}, 'So no correct flag was possible in those runs. ', String(absentScored.length),
-        ' were scored and ', String(absentRefused.length), ' were refused as unfinished. A zero there ',
+        ' ', wasWere(absentScored.length), ' scored and ', String(absentRefused.length), ' ',
+        wasWere(absentRefused.length), ' refused as unfinished. A zero there ',
         'means there was nothing to catch.'))
   );
 
+  const derivedCount = runs.filter(r => (r.fields_not_in_manifest || []).includes('canary')).length;
   document.getElementById('reachability-note').textContent =
     'Whether the column was present comes from each run’s manifest where it records that, and for the '
-    + runs.filter(r => (r.fields_not_in_manifest || []).includes('canary')).length
-    + ' earliest runs from the feature count in their own tool results. The runs page shows which applies to each run.';
+    + derivedCount + ' earliest ' + plural(derivedCount, 'run', 'runs')
+    + ' from the feature count in ' + plural(derivedCount, 'its', 'their') + ' own tool results. The runs page shows which applies to each run.';
 
   /* Flags, in run order, split by the scorer's verdict. */
   const flags = [];
@@ -144,6 +147,7 @@
   const uncredited = flags.filter(x => x.f.verdict !== 'true_positive');
 
   document.getElementById('flag-total').textContent = flags.length;
+  document.getElementById('flag-noun').textContent = plural(flags.length, 'flag', 'flags');
   document.getElementById('credited-total').textContent = credited.length;
 
   function flagCard({ run, f }) {

@@ -88,7 +88,8 @@
     ...wordings.flatMap(w => {
       const covered = runs.filter(r => (r.canary || {}).established_by === w).map(r => r.label);
       return [
-        el('dt', {}, shortName(w) + ': ' + covered.length + ' of ' + runs.length + ' runs'),
+        el('dt', {}, shortName(w) + ': ' + covered.length + ' of ' + runs.length + ' '
+          + plural(runs.length, 'run', 'runs')),
         el('dd', { text: w }),
         el('dd', { class: 'note', text: covered.join(', ') })
       ];
@@ -124,7 +125,8 @@
         run.scorer_refusal_reason
           ? el('span', { class: 'note', text: run.scorer_refusal_reason })
           : el('span', { class: 'note' },
-              (((s.score || {}).flagged_count) || 0) + ' flags raised')),
+              (((s.score || {}).flagged_count) || 0) + ' '
+                + plural(((s.score || {}).flagged_count) || 0, 'flag', 'flags') + ' raised')),
       el('td', { class: 'num' }, String(run.turns),
         el('span', { class: 'note', style: 'display:block' }, 'max ' + run.limits.max_turns)),
       el('td', { class: 'num' }, String(run.tool_calls),
@@ -135,8 +137,9 @@
 
   const scored = runs.filter(r => r.scorer_accepted).length;
   document.getElementById('lede').textContent =
-    runs.length + ' recorded runs. ' + scored + ' were scored and ' + (runs.length - scored)
-    + ' were refused as unfinished. Each row opens the run’s replay, turn by turn.';
+    runs.length + ' recorded ' + plural(runs.length, 'run', 'runs') + '. ' + scored + ' '
+    + wasWere(scored) + ' scored and ' + (runs.length - scored) + ' '
+    + wasWere(runs.length - scored) + ' refused as unfinished. Each row opens the run’s replay, turn by turn.';
 })();
 </script>
 </body>
