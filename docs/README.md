@@ -1,6 +1,6 @@
 # The site
 
-This folder is the static site published at <https://sidharthjatt.github.io/honest-mistake/>.
+This folder is the static site published at <https://sidharthjatt.github.io/credit-default-leakage-audit/>.
 To view it locally, run this from the repository root and open the address it
 prints:
 
