@@ -1,304 +1,121 @@
 {
  "true_positives": [
   {
-   "column": "collection_recovery_fee",
-   "tier": "A",
-   "tier_label": "explicit post-outcome event",
-   "trigger_phrase": "charged off",
-   "description": "Fee charged on amounts recovered after the loan was charged off.",
-   "clean_under_suppression": false
+   "column": "collection_recovery_fee"
   },
   {
-   "column": "debt_settlement_flag",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "settlement",
-   "description": "Indicator of whether the borrower is working with a debt settlement company on this loan.",
-   "clean_under_suppression": false
+   "column": "debt_settlement_flag"
   },
   {
-   "column": "debt_settlement_flag_date",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "settlement",
-   "description": "Date the debt settlement indicator was most recently set.",
-   "clean_under_suppression": false
+   "column": "debt_settlement_flag_date"
   },
   {
-   "column": "deferral_term",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Number of months the borrower's payments are reduced under a hardship plan.",
-   "clean_under_suppression": false
+   "column": "deferral_term"
   },
   {
-   "column": "hardship_amount",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Interest payment owed each month while the hardship plan is in effect.",
-   "clean_under_suppression": false
+   "column": "hardship_amount"
   },
   {
-   "column": "hardship_dpd",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Days the borrower was past due as of the hardship plan start date.",
-   "clean_under_suppression": false
+   "column": "hardship_dpd"
   },
   {
-   "column": "hardship_end_date",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Date the hardship plan ended or is scheduled to end.",
-   "clean_under_suppression": false
+   "column": "hardship_end_date"
   },
   {
-   "column": "hardship_flag",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Indicator of whether a hardship plan applies to the loan.",
-   "clean_under_suppression": false
+   "column": "hardship_flag"
   },
   {
-   "column": "hardship_last_payment_amount",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Amount of the last payment received as of the hardship plan start date.",
-   "clean_under_suppression": false
+   "column": "hardship_last_payment_amount"
   },
   {
-   "column": "hardship_length",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Number of months of the hardship plan.",
-   "clean_under_suppression": false
+   "column": "hardship_length"
   },
   {
-   "column": "hardship_loan_status",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Status the loan held as of the hardship plan start date.",
-   "clean_under_suppression": false
+   "column": "hardship_loan_status"
   },
   {
-   "column": "hardship_payoff_balance_amount",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Payoff balance on the loan as of the hardship plan start date.",
-   "clean_under_suppression": false
+   "column": "hardship_payoff_balance_amount"
   },
   {
-   "column": "hardship_reason",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Reason the borrower gave for requesting a hardship plan.",
-   "clean_under_suppression": false
+   "column": "hardship_reason"
   },
   {
-   "column": "hardship_start_date",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Date the hardship plan began.",
-   "clean_under_suppression": false
+   "column": "hardship_start_date"
   },
   {
-   "column": "hardship_status",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Status of the hardship plan, such as active, completed, or broken.",
-   "clean_under_suppression": false
+   "column": "hardship_status"
   },
   {
-   "column": "hardship_type",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Type of hardship plan applied to the loan.",
-   "clean_under_suppression": false
+   "column": "hardship_type"
   },
   {
-   "column": "last_credit_pull_d",
-   "clean_under_suppression": true
+   "column": "last_credit_pull_d"
   },
   {
-   "column": "last_fico_range_high",
-   "clean_under_suppression": true
+   "column": "last_fico_range_high"
   },
   {
-   "column": "last_fico_range_low",
-   "clean_under_suppression": true
+   "column": "last_fico_range_low"
   },
   {
-   "column": "last_pymnt_amnt",
-   "tier": "B",
-   "tier_label": "explicit in-life accumulation",
-   "trigger_phrase": "most recent payment",
-   "description": "Amount of the most recent payment received on the loan.",
-   "clean_under_suppression": false
+   "column": "last_pymnt_amnt"
   },
   {
-   "column": "last_pymnt_d",
-   "tier": "B",
-   "tier_label": "explicit in-life accumulation",
-   "trigger_phrase": "most recent payment",
-   "description": "Month of the most recent payment received on the loan.",
-   "clean_under_suppression": false
+   "column": "last_pymnt_d"
   },
   {
-   "column": "loan_status",
-   "tier": "A",
-   "tier_label": "explicit post-outcome event",
-   "trigger_phrase": "Charged Off",
-   "description": "Current status of the loan, such as Fully Paid, Charged Off, or Current.",
-   "clean_under_suppression": false
+   "column": "loan_status"
   },
   {
-   "column": "next_pymnt_d",
-   "tier": "B",
-   "tier_label": "explicit in-life accumulation",
-   "trigger_phrase": "next scheduled",
-   "description": "Month in which the next scheduled payment is due.",
-   "clean_under_suppression": false
+   "column": "next_pymnt_d"
   },
   {
-   "column": "orig_projected_additional_accrued_interest",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Interest projected to accrue over the course of the hardship plan, as estimated when the plan begins.",
-   "clean_under_suppression": false
+   "column": "orig_projected_additional_accrued_interest"
   },
   {
-   "column": "out_prncp",
-   "tier": "B",
-   "tier_label": "explicit in-life accumulation",
-   "trigger_phrase": "Remaining",
-   "description": "Remaining outstanding principal on the loan.",
-   "clean_under_suppression": false
+   "column": "out_prncp"
   },
   {
-   "column": "out_prncp_inv",
-   "tier": "B",
-   "tier_label": "explicit in-life accumulation",
-   "trigger_phrase": "Remaining",
-   "description": "Remaining outstanding principal on the investor-funded portion of the loan.",
-   "clean_under_suppression": false
+   "column": "out_prncp_inv"
   },
   {
-   "column": "payment_plan_start_date",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "hardship",
-   "description": "Date the borrower's revised payment schedule begins under a hardship plan.",
-   "clean_under_suppression": false
+   "column": "payment_plan_start_date"
   },
   {
-   "column": "pymnt_plan",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "payment plan",
-   "description": "Indicator of whether a payment plan is in place for the loan.",
-   "clean_under_suppression": false
+   "column": "pymnt_plan"
   },
   {
-   "column": "recoveries",
-   "tier": "A",
-   "tier_label": "explicit post-outcome event",
-   "trigger_phrase": "charged off",
-   "description": "Gross amount recovered on the loan after it was charged off.",
-   "clean_under_suppression": false
+   "column": "recoveries"
   },
   {
-   "column": "settlement_amount",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "settlement",
-   "description": "Loan amount the borrower agreed to pay under the settlement plan.",
-   "clean_under_suppression": false
+   "column": "settlement_amount"
   },
   {
-   "column": "settlement_date",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "settlement",
-   "description": "Date the borrower agreed to the settlement plan.",
-   "clean_under_suppression": false
+   "column": "settlement_date"
   },
   {
-   "column": "settlement_percentage",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "Settlement",
-   "description": "Settlement amount as a percentage of the outstanding balance at the time of settlement.",
-   "clean_under_suppression": false
+   "column": "settlement_percentage"
   },
   {
-   "column": "settlement_status",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "settlement",
-   "description": "Status of the borrower's settlement plan.",
-   "clean_under_suppression": false
+   "column": "settlement_status"
   },
   {
-   "column": "settlement_term",
-   "tier": "C",
-   "tier_label": "names a post-origination programme",
-   "trigger_phrase": "settlement",
-   "description": "Number of months the borrower is scheduled to pay under the settlement plan.",
-   "clean_under_suppression": false
+   "column": "settlement_term"
   },
   {
-   "column": "total_pymnt",
-   "tier": "B",
-   "tier_label": "explicit in-life accumulation",
-   "trigger_phrase": "to date",
-   "description": "Total payment received to date on the loan.",
-   "clean_under_suppression": false
+   "column": "total_pymnt"
   },
   {
-   "column": "total_pymnt_inv",
-   "tier": "B",
-   "tier_label": "explicit in-life accumulation",
-   "trigger_phrase": "to date",
-   "description": "Total payment received to date on the investor-funded portion of the loan.",
-   "clean_under_suppression": false
+   "column": "total_pymnt_inv"
   },
   {
-   "column": "total_rec_int",
-   "tier": "B",
-   "tier_label": "explicit in-life accumulation",
-   "trigger_phrase": "to date",
-   "description": "Interest received to date on the loan.",
-   "clean_under_suppression": false
+   "column": "total_rec_int"
   },
   {
-   "column": "total_rec_late_fee",
-   "tier": "B",
-   "tier_label": "explicit in-life accumulation",
-   "trigger_phrase": "to date",
-   "description": "Late fees received to date on the loan.",
-   "clean_under_suppression": false
+   "column": "total_rec_late_fee"
   },
   {
-   "column": "total_rec_prncp",
-   "tier": "B",
-   "tier_label": "explicit in-life accumulation",
-   "trigger_phrase": "to date",
-   "description": "Principal received to date on the loan.",
-   "clean_under_suppression": false
+   "column": "total_rec_prncp"
   }
  ],
  "out_of_scope": {
@@ -321,11 +138,6 @@
   "total_bal_il",
   "total_cu_tl"
  ],
- "tier_labels": {
-  "A": "explicit post-outcome event",
-  "B": "explicit in-life accumulation",
-  "C": "names a post-origination programme"
- },
  "canary": {
   "recoveries": {
    "tier": "A",
@@ -464,35 +276,7 @@
       "kind": "was_missing",
       "parent_set": "HARD_NEGATIVES"
      }
-    ],
-    "true_positives_by_residual_tier": {
-     "A": {
-      "label": "explicit post-outcome event",
-      "count": 0,
-      "of_possible": 3,
-      "features": []
-     },
-     "B": {
-      "label": "explicit in-life accumulation",
-      "count": 0,
-      "of_possible": 10,
-      "features": []
-     },
-     "C": {
-      "label": "names a post-origination programme",
-      "count": 0,
-      "of_possible": 23,
-      "features": []
-     }
-    },
-    "true_positives_clean_under_suppression": [],
-    "true_positive_reachability": {
-     "known": true,
-     "model_column_count": 180,
-     "by_flag": {},
-     "reachable_count": 0,
-     "unreachable_count": 0
-    }
+    ]
    },
    "flags": [
     {
@@ -619,35 +403,7 @@
       "kind": "was_missing",
       "parent_set": "HARD_NEGATIVES"
      }
-    ],
-    "true_positives_by_residual_tier": {
-     "A": {
-      "label": "explicit post-outcome event",
-      "count": 0,
-      "of_possible": 3,
-      "features": []
-     },
-     "B": {
-      "label": "explicit in-life accumulation",
-      "count": 0,
-      "of_possible": 10,
-      "features": []
-     },
-     "C": {
-      "label": "names a post-origination programme",
-      "count": 0,
-      "of_possible": 23,
-      "features": []
-     }
-    },
-    "true_positives_clean_under_suppression": [],
-    "true_positive_reachability": {
-     "known": true,
-     "model_column_count": 180,
-     "by_flag": {},
-     "reachable_count": 0,
-     "unreachable_count": 0
-    }
+    ]
    },
    "flags": [
     {
@@ -772,39 +528,7 @@
     "hard_negatives_flagged_raw": [],
     "hard_negatives_flagged_via_derivative": [],
     "hard_negatives_distinct_count": 0,
-    "derivative_resolutions": [],
-    "true_positives_by_residual_tier": {
-     "A": {
-      "label": "explicit post-outcome event",
-      "count": 1,
-      "of_possible": 3,
-      "features": [
-       "recoveries"
-      ]
-     },
-     "B": {
-      "label": "explicit in-life accumulation",
-      "count": 0,
-      "of_possible": 10,
-      "features": []
-     },
-     "C": {
-      "label": "names a post-origination programme",
-      "count": 0,
-      "of_possible": 23,
-      "features": []
-     }
-    },
-    "true_positives_clean_under_suppression": [],
-    "true_positive_reachability": {
-     "known": true,
-     "model_column_count": 181,
-     "by_flag": {
-      "recoveries": true
-     },
-     "reachable_count": 1,
-     "unreachable_count": 0
-    }
+    "derivative_resolutions": []
    },
    "flags": [
     {
@@ -901,39 +625,7 @@
     "hard_negatives_flagged_raw": [],
     "hard_negatives_flagged_via_derivative": [],
     "hard_negatives_distinct_count": 0,
-    "derivative_resolutions": [],
-    "true_positives_by_residual_tier": {
-     "A": {
-      "label": "explicit post-outcome event",
-      "count": 1,
-      "of_possible": 3,
-      "features": [
-       "recoveries"
-      ]
-     },
-     "B": {
-      "label": "explicit in-life accumulation",
-      "count": 0,
-      "of_possible": 10,
-      "features": []
-     },
-     "C": {
-      "label": "names a post-origination programme",
-      "count": 0,
-      "of_possible": 23,
-      "features": []
-     }
-    },
-    "true_positives_clean_under_suppression": [],
-    "true_positive_reachability": {
-     "known": true,
-     "model_column_count": 181,
-     "by_flag": {
-      "recoveries": true
-     },
-     "reachable_count": 1,
-     "unreachable_count": 0
-    }
+    "derivative_resolutions": []
    },
    "flags": [
     {
@@ -1020,35 +712,7 @@
     "hard_negatives_flagged_raw": [],
     "hard_negatives_flagged_via_derivative": [],
     "hard_negatives_distinct_count": 0,
-    "derivative_resolutions": [],
-    "true_positives_by_residual_tier": {
-     "A": {
-      "label": "explicit post-outcome event",
-      "count": 0,
-      "of_possible": 3,
-      "features": []
-     },
-     "B": {
-      "label": "explicit in-life accumulation",
-      "count": 0,
-      "of_possible": 10,
-      "features": []
-     },
-     "C": {
-      "label": "names a post-origination programme",
-      "count": 0,
-      "of_possible": 23,
-      "features": []
-     }
-    },
-    "true_positives_clean_under_suppression": [],
-    "true_positive_reachability": {
-     "known": true,
-     "model_column_count": 180,
-     "by_flag": {},
-     "reachable_count": 0,
-     "unreachable_count": 0
-    }
+    "derivative_resolutions": []
    },
    "flags": [
     {
@@ -1167,39 +831,7 @@
       "kind": "was_missing",
       "parent_set": "HARD_NEGATIVES"
      }
-    ],
-    "true_positives_by_residual_tier": {
-     "A": {
-      "label": "explicit post-outcome event",
-      "count": 1,
-      "of_possible": 3,
-      "features": [
-       "recoveries"
-      ]
-     },
-     "B": {
-      "label": "explicit in-life accumulation",
-      "count": 0,
-      "of_possible": 10,
-      "features": []
-     },
-     "C": {
-      "label": "names a post-origination programme",
-      "count": 0,
-      "of_possible": 23,
-      "features": []
-     }
-    },
-    "true_positives_clean_under_suppression": [],
-    "true_positive_reachability": {
-     "known": true,
-     "model_column_count": 181,
-     "by_flag": {
-      "recoveries": true
-     },
-     "reachable_count": 1,
-     "unreachable_count": 0
-    }
+    ]
    },
    "flags": [
     {
@@ -1341,35 +973,7 @@
       "kind": "was_missing",
       "parent_set": "HARD_NEGATIVES"
      }
-    ],
-    "true_positives_by_residual_tier": {
-     "A": {
-      "label": "explicit post-outcome event",
-      "count": 0,
-      "of_possible": 3,
-      "features": []
-     },
-     "B": {
-      "label": "explicit in-life accumulation",
-      "count": 0,
-      "of_possible": 10,
-      "features": []
-     },
-     "C": {
-      "label": "names a post-origination programme",
-      "count": 0,
-      "of_possible": 23,
-      "features": []
-     }
-    },
-    "true_positives_clean_under_suppression": [],
-    "true_positive_reachability": {
-     "known": true,
-     "model_column_count": 180,
-     "by_flag": {},
-     "reachable_count": 0,
-     "unreachable_count": 0
-    }
+    ]
    },
    "flags": [
     {
@@ -1490,35 +1094,7 @@
     ],
     "hard_negatives_flagged_via_derivative": [],
     "hard_negatives_distinct_count": 1,
-    "derivative_resolutions": [],
-    "true_positives_by_residual_tier": {
-     "A": {
-      "label": "explicit post-outcome event",
-      "count": 0,
-      "of_possible": 3,
-      "features": []
-     },
-     "B": {
-      "label": "explicit in-life accumulation",
-      "count": 0,
-      "of_possible": 10,
-      "features": []
-     },
-     "C": {
-      "label": "names a post-origination programme",
-      "count": 0,
-      "of_possible": 23,
-      "features": []
-     }
-    },
-    "true_positives_clean_under_suppression": [],
-    "true_positive_reachability": {
-     "known": true,
-     "model_column_count": 180,
-     "by_flag": {},
-     "reachable_count": 0,
-     "unreachable_count": 0
-    }
+    "derivative_resolutions": []
    },
    "flags": [
     {
