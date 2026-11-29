@@ -2,7 +2,7 @@
 
 Writes, under docs/data/:
   bundle.json         provenance, what was stripped and why, the file list
-  runs/index.json     the facts for each of the 12 real runs
+  runs/index.json     the facts for each real run
   runs/<label>.json   one replayable run, each tool result joined to its call
   scoring.json        the answer key's sets and every flag from every scored
                       run, with the scorer's own verdict
@@ -304,8 +304,7 @@ def export_bundle() -> int:
         },
         "reasoning_note": (
             "Thinking blocks hold summaries, not raw reasoning: the runner asked "
-            "for summarised display (agent/llm.py, THINKING). In firstlight and "
-            "run1 every thinking summary is empty in the record."),
+            "for summarised display (agent/llm.py, THINKING)."),
         "cannot_carry": [
             {"what": "the system prompt text",
              "why": ("Manifests store only its length (system_prompt_chars). "

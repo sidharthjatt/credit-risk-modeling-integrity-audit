@@ -139,7 +139,7 @@ and `detected` is null where it was not. No other number moved in any run.
 The scorer matches flags by name, and all 39 leaking columns stay in the
 dictionary even though they were removed from the model. In principle an
 agent could be credited for naming a column the model never read. In the
-twelve recorded runs that never happened: all 17 flags name model inputs.
+nine recorded runs that never happened: all 17 flags name model inputs.
 I had added a reachability field to show this, and later removed it along
 with the tier breakdown, because no reported number depends on either.
 

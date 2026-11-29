@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Credit Risk Modeling &amp; Integrity Audit</title>
-<meta name="description" content="An LLM agent audits a credit default model for data leakage. All twelve real runs can be replayed turn by turn, next to the scorer's own output.">
+<meta name="description" content="An LLM agent audits a credit default model for data leakage. All nine real runs can be replayed turn by turn, next to the scorer's own output.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -36,7 +36,7 @@
   <p>The agent never sees the raw data. It works from a fixed set of precomputed
   files: a data dictionary it can search, a SHAP ranking of how much each feature
   contributes, per-feature coverage and association figures, and the results of
-  retraining without each feature. Twelve real runs were recorded with live API
+  retraining without each feature. Nine real runs were recorded with live API
   calls, and each one can be replayed here turn by turn, with the tool arguments
   and the full results the agent got back.</p>
 

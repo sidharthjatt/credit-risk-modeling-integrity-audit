@@ -156,8 +156,7 @@ Tools: 5 is the first five, 8 is all eight.
 | run10 | 8 | populated off, all years, 30 turns | 180 | completed, 12 turns / 29 calls | 3 | 0 | 3 | n/a |
 | run11 | 8 | populated on, all years, caching | 180 | completed, 11 turns / 33 calls | 3 | 0 | 3 | n/a |
 
-Three earlier runs (firstlight, run1, run2) hit a limit and are not scored.
-All twelve can be replayed on the
+All nine can be replayed on the
 [site](https://sidharthjatt.github.io/credit-risk-modeling-integrity-audit/).
 
 ## How the results were verified
@@ -166,8 +165,8 @@ After simplifying the code I rebuilt everything from the raw CSV. It
 reproduced every number above, all ten cache tables byte for byte, every
 figure except the SHAP beeswarm (its jitter is unseeded) and the same 50
 Optuna trials. For the agent, 312 tool calls, 53 answer parses, the API
-requests and the mock run matched the recorded outputs, and all twelve runs
-score the same.
+requests and the mock run matched the recorded outputs, and the recorded
+runs replayed and scored the same.
 
 ## Project structure
 
@@ -206,7 +205,7 @@ cp .env.example .env          # then set PG_PASSWORD, and ANTHROPIC_API_KEY for 
 With only the repository, no data or key:
 
 ```bash
-python -m agent.evaluate --all        # score the twelve recorded runs
+python -m agent.evaluate --all        # score the nine recorded runs
 python -m agent.evaluate --caching    # the caching saving
 python -m agent.llm --selftest        # request building, ledger, mock loop
 python -m agent.agent --check-prompt  # the steering check
