@@ -1,6 +1,6 @@
 # Precomputed agent cache — v2 artefacts (canary variant)
 
-Three files, written by `scripts/build_agent_cache_v2.py --variant canary`.
+Three files, written by `python -m agent.cache --variant canary`.
 They exist so the audit agent can read finished measurements instead of
 reaching for `data/`. Everything below is descriptive: no model was fitted,
 nothing was resampled, no SHAP value was recomputed.
@@ -22,7 +22,7 @@ no join, no sort, no merge on a key anywhere in this script.
 within the scope. It is left empty, not zero, for features that have no such
 companion: zero would read as "nothing was missing" when the truth is "the
 question does not apply". `pct_zero` and `pct_at_999` count exact values, 999
-being the sentinel that `04_features.py` writes into the `mths_since_*` family.
+being the sentinel that `src/features.py` writes into the `mths_since_*` family.
 `mean`, `std` and `p50` are the ordinary sample statistics, `std` with ddof=1.
 
 The `_was_missing` columns are profiled as features in their own right, since
@@ -56,7 +56,7 @@ and `pearson_r`, so that it still appears in the file rather than vanishing.
 ## What these files cannot tell you
 
 The big one is coverage. The feature matrices contain no NaN at all — zero, in
-both splits. `04_features.py` imputed as it built them: sentinel 999 for the
+both splits. `src/features.py` imputed as it built them: sentinel 999 for the
 `mths_since_*` family, train medians for the Dec-2015 bureau block and for
 `emp_length`, train medians again for everything else that had gaps. Of the
 181 columns, 22 kept a `_was_missing` companion recording what was

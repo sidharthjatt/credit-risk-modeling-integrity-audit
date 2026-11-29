@@ -1,15 +1,19 @@
-"""07_audit.py — Honest Mistake project.
+"""Layer 1, steps 7-8: audit the final model, then the fairness ablation.
 
-Self-audit of the tuned XGBoost model:
-  1. SHAP global explanations (beeswarm + bar, top 20)
-  2. Sanity check: do the expected credit variables dominate, or is the
-     model leaning on artifacts (missing-flags, dummies)? -> AUDIT FINDINGS
-  3. Local waterfalls: confident-correct / confident-wrong / borderline
-  4. Slice AUCs: 2017 quarters, grade, bureau was-missing cohort
+shap_audit: SHAP on 30,000 sampled test rows (seed 42), with beeswarm, bar
+and three waterfall figures; a check of which features carry the model;
+and ROC-AUC on slices of the test set (2017 quarter, grade, and whether
+the post-2015 bureau fields were missing).
 
-Run:  .venv/bin/python src/07_audit.py
+fairness_ablation: refit the final model without emp_length_was_missing
+(the "did not state employment length" flag) and measure what that costs
+on the test set. The refit model is not saved.
+
+    python -m src.audit
 """
 
+import json
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -21,16 +25,19 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import shap
-from sklearn.metrics import roc_auc_score
+from sklearn.metrics import average_precision_score, roc_auc_score
+from xgboost import XGBClassifier
 
-# ----------------------------------------------------------------------
-# Config
-# ----------------------------------------------------------------------
+from src.data import Tee, header
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = PROJECT_ROOT / "data" / "processed"
 FIGURES = PROJECT_ROOT / "outputs" / "figures"
-NOTES_TXT = PROJECT_ROOT / "outputs" / "audit_notes.txt"
+AUDIT_TXT = PROJECT_ROOT / "outputs" / "audit_notes.txt"
+FAIRNESS_TXT = PROJECT_ROOT / "outputs" / "fairness_ablation_notes.txt"
 MODEL_PATH = PROJECT_ROOT / "outputs" / "models" / "xgb_tuned.joblib"
+TUNED_MODEL = MODEL_PATH
+PARAMS_JSON = PROJECT_ROOT / "outputs" / "models" / "best_params.json"
 
 SHAP_SAMPLE = 30_000
 RANDOM_STATE = 42
@@ -43,26 +50,14 @@ ONE_HOT_PREFIXES = (
     "addr_state_",
 )
 
+ABLATED_COL = "emp_length_was_missing"
 
-class Tee:
-    def __init__(self, path: Path):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        self._fh = path.open("w", encoding="utf-8")
-
-    def line(self, text: str = "") -> None:
-        print(text, flush=True)
-        self._fh.write(text + "\n")
-        self._fh.flush()
-
-    def close(self) -> None:
-        self._fh.close()
-
-
-def header(tee: Tee, title: str) -> None:
-    tee.line()
-    tee.line("=" * 70)
-    tee.line(title)
-    tee.line("=" * 70)
+FIXED_PARAMS = dict(
+    tree_method="hist",
+    eval_metric="auc",
+    random_state=42,
+    n_jobs=-1,
+)
 
 
 def is_artifact(col: str) -> str | None:
@@ -100,8 +95,8 @@ def slice_auc(tee: Tee, label: str, y: np.ndarray, proba: np.ndarray,
     tee.line(line)
 
 
-def main() -> None:
-    tee = Tee(NOTES_TXT)
+def shap_audit() -> None:
+    tee = Tee(AUDIT_TXT)
     tee.line("Honest Mistake — audit notes (tuned XGBoost)")
     tee.line(f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}")
 
@@ -119,9 +114,7 @@ def main() -> None:
     overall_auc = roc_auc_score(y_arr, proba_full)
     tee.line(f"Test set: {len(X_test):,} rows, overall ROC-AUC {overall_auc:.4f}")
 
-    # ------------------------------------------------------------------
     # SHAP on a sample
-    # ------------------------------------------------------------------
     rng = np.random.default_rng(RANDOM_STATE)
     idx = rng.choice(len(X_test), size=SHAP_SAMPLE, replace=False)
     X_s = X_test.iloc[idx]
@@ -152,9 +145,7 @@ def main() -> None:
         tag = f"   <-- {kind}" if kind else ""
         tee.line(f"    {rank:>2}. {col:<35} {val:.4f}{tag}")
 
-    # ------------------------------------------------------------------
     # Sanity check — audit findings
-    # ------------------------------------------------------------------
     header(tee, "SANITY CHECK — who is carrying the model?")
     core = ["grade", "sub_grade", "int_rate", "term", "dti",
             "credit_history_months", "fico_range_low", "fico_range_high",
@@ -188,9 +179,7 @@ def main() -> None:
         tee.line("  No missing-flags or dummies in the top 20 — attribution mass sits")
         tee.line("  on real application/bureau variables. No findings here.")
 
-    # ------------------------------------------------------------------
     # Local waterfalls — 3 cases from the SHAP sample
-    # ------------------------------------------------------------------
     header(tee, "LOCAL EXPLANATIONS — 3 cases (probas inflated by class weighting;")
     tee.line("'borderline' means score space, not calibrated risk)")
 
@@ -209,9 +198,7 @@ def main() -> None:
         for col in top3.index:
             tee.line(f"      {col:<35} shap {row_contrib[col]:+.3f}  (value {X_s.iloc[i][col]:g})")
 
-    # ------------------------------------------------------------------
     # Slice analysis — full test set
-    # ------------------------------------------------------------------
     header(tee, f"SLICE AUCs (overall {overall_auc:.4f}; flag if > {SLICE_AUC_DROP} below)")
 
     tee.line("  By 2017 quarter (later quarters = less time to resolve —")
@@ -234,16 +221,15 @@ def main() -> None:
     slice_auc(tee, "bureau fields missing", y_arr, proba_full, miss_mask, overall_auc)
     slice_auc(tee, "bureau fields present", y_arr, proba_full, ~miss_mask, overall_auc)
     if miss_mask.sum() == 0:
-        # Counted from the matrix rather than asserted: an earlier version
-        # of this line hardcoded a figure that matched no grouping, and
-        # swept in flags that do fire in 2017.
+        # Counted from the matrix, never written in by hand.
         wm_cols = [c for c in X_test.columns if c.endswith("_was_missing")]
         dead = sorted(c for c in wm_cols if (X_test[c] == 0).all())
         live = sorted(c for c in wm_cols if c not in dead)
         tee.line("    -> cohort is EMPTY in 2017: LC collected these fields for all test-era")
-        tee.line(f"       loans. Of the {len(wm_cols)} was_missing flag columns, {len(dead)} are")
-        tee.line("       constant zero across the 2017 test set and can never fire there;")
-        tee.line("       those are train-era artifacts. Noted as an audit observation.")
+        tee.line(f"       loans. Of the {len(wm_cols)} was_missing flag columns, "
+                 f"{len(dead)} are constant zero")
+        tee.line("       across the 2017 test set and can never fire there; those are")
+        tee.line("       train-era artifacts. Noted as an audit observation.")
         tee.line(f"       The remaining {len(live)} do fire in 2017 and are NOT dead weight:")
         for c in live:
             tee.line(f"         {c:<44} {X_test[c].mean() * 100:6.3f}% of test rows")
@@ -251,8 +237,92 @@ def main() -> None:
     header(tee, "OUTPUT")
     tee.line("  figures: shap_beeswarm_top20.png, shap_bar_top20.png,")
     tee.line("           shap_waterfall_{confident_correct,confident_wrong,borderline}.png")
-    tee.line(f"Notes saved to {NOTES_TXT.relative_to(PROJECT_ROOT)}")
+    tee.line(f"Notes saved to {AUDIT_TXT.relative_to(PROJECT_ROOT)}")
     tee.close()
+
+
+def fairness_ablation() -> None:
+    tee = Tee(FAIRNESS_TXT)
+    tee.line("Honest Mistake — fairness ablation notes")
+    tee.line(f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}")
+    tee.line(f"Question: how much does the model rely on '{ABLATED_COL}'")
+    tee.line("(the 'declined to state employment' marker) for its performance?")
+
+    payload = json.loads(PARAMS_JSON.read_text())
+    best_params = payload["best_params"]
+    spw_full = payload["scale_pos_weight_full"]
+
+    X_train = pd.read_parquet(PROCESSED / "X_train.parquet")
+    X_test = pd.read_parquet(PROCESSED / "X_test.parquet")
+    y_train = pd.read_parquet(PROCESSED / "y_train.parquet")["is_default"]
+    y_test = pd.read_parquet(PROCESSED / "y_test.parquet")["is_default"]
+
+    header(tee, "SETUP")
+    tee.line(f"  params: best_params.json (trial #{payload['best_trial']}), "
+             f"scale_pos_weight {spw_full:.3f} — identical to xgb_tuned")
+    tee.line(f"  only difference: '{ABLATED_COL}' dropped "
+             f"({X_train.shape[1]} -> {X_train.shape[1] - 1} features)")
+    flag_rate = X_train[ABLATED_COL].mean() * 100
+    tee.line(f"  cohort size: flag=1 on {flag_rate:.2f}% of train rows")
+
+    X_train_abl = X_train.drop(columns=[ABLATED_COL])
+    X_test_abl = X_test.drop(columns=[ABLATED_COL])
+
+    # Retrain without the flag
+    model = XGBClassifier(**best_params, **FIXED_PARAMS, scale_pos_weight=spw_full)
+    t0 = time.perf_counter()
+    model.fit(X_train_abl, y_train)
+    tee.line(f"  retrain time: {time.perf_counter() - t0:.1f}s")
+
+    proba_abl = model.predict_proba(X_test_abl)[:, 1]
+    roc_abl = roc_auc_score(y_test, proba_abl)
+    pr_abl = average_precision_score(y_test, proba_abl)
+
+    # Re-score the saved tuned model so the delta is exact, not quoted.
+    tuned = joblib.load(TUNED_MODEL)
+    proba_tuned = tuned.predict_proba(X_test)[:, 1]
+    roc_tuned = roc_auc_score(y_test, proba_tuned)
+    pr_tuned = average_precision_score(y_test, proba_tuned)
+
+    # Comparison
+    header(tee, "RESULTS — temporal 2017 test set")
+    tee.line(f"  {'model':<30} {'ROC-AUC':>8} {'PR-AUC':>8}")
+    tee.line(f"  {'tuned (with flag)':<30} {roc_tuned:>8.4f} {pr_tuned:>8.4f}")
+    tee.line(f"  {'ablated (flag dropped)':<30} {roc_abl:>8.4f} {pr_abl:>8.4f}")
+    tee.line(f"  {'delta (ablated - tuned)':<30} {roc_abl - roc_tuned:>+8.4f} {pr_abl - pr_tuned:>+8.4f}")
+
+    header(tee, "CAVEAT")
+    tee.line("  This removes the EXPLICIT 'declined to state employment' marker only.")
+    tee.line("  Rows that had missing emp_length keep their median-imputed value (6),")
+    tee.line("  and correlated features may let the model partially reconstruct the")
+    tee.line("  cohort. This is a remove-the-explicit-signal test, not full")
+    tee.line("  information removal.")
+
+    header(tee, "SUMMARY")
+    droc = roc_tuned - roc_abl
+    tee.line(f"  Dropping the flag costs {droc:+.4f} ROC-AUC and "
+             f"{pr_tuned - pr_abl:+.4f} PR-AUC on the 2017 test set.")
+    if abs(droc) < 0.002:
+        tee.line("  The cost is negligible: the model's performance does not depend on")
+        tee.line("  penalizing applicants for not stating employment length. Removing")
+        tee.line("  the marker on fairness grounds would be essentially free.")
+    elif abs(droc) < 0.005:
+        tee.line("  The cost is small but real. Removing the marker on fairness grounds")
+        tee.line("  is affordable; document the trade-off.")
+    else:
+        tee.line("  The cost is material — the model extracts real ranking power from")
+        tee.line("  the 'declined to answer' signal. A fairness-driven removal needs an")
+        tee.line("  explicit decision weighing that loss.")
+    tee.line("  (Ablated model not saved — experiment only.)")
+
+    tee.line()
+    tee.line(f"Notes saved to {FAIRNESS_TXT.relative_to(PROJECT_ROOT)}")
+    tee.close()
+
+
+def main() -> None:
+    shap_audit()
+    fairness_ablation()
 
 
 if __name__ == "__main__":

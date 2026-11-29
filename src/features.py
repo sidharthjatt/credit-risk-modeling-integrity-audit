@@ -1,7 +1,6 @@
-"""04_features.py — Honest Mistake project.
+"""Layer 1, step 4: the feature matrices, from train.parquet and test.parquet.
 
-Build the feature matrices from train.parquet / test.parquet.
-EVERYTHING IS FIT ON TRAIN ONLY (medians, category lists, ordinal maps),
+Everything is fit on train only (medians, category lists, ordinal maps),
 then applied identically to both splits.
 
 Decisions (agreed 2026-07-02):
@@ -12,7 +11,7 @@ Decisions (agreed 2026-07-02):
   - mths_since_* ("event never happened"): sentinel 999 + was_missing flag
   - no scaling (tree models first)
 
-Run:  .venv/bin/python src/04_features.py
+    python -m src.features
 """
 
 import re
@@ -21,9 +20,8 @@ from pathlib import Path
 
 import pandas as pd
 
-# ----------------------------------------------------------------------
-# Config
-# ----------------------------------------------------------------------
+from src.data import Tee, header
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = PROJECT_ROOT / "data" / "processed"
 NOTES_TXT = PROJECT_ROOT / "outputs" / "features_notes.txt"
@@ -70,26 +68,6 @@ EMP_LENGTH_MAP = {
 }
 
 
-class Tee:
-    def __init__(self, path: Path):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        self._fh = path.open("w", encoding="utf-8")
-
-    def line(self, text: str = "") -> None:
-        print(text)
-        self._fh.write(text + "\n")
-
-    def close(self) -> None:
-        self._fh.close()
-
-
-def header(tee: Tee, title: str) -> None:
-    tee.line()
-    tee.line("=" * 70)
-    tee.line(title)
-    tee.line("=" * 70)
-
-
 def sub_grade_to_int(s: pd.Series) -> pd.Series:
     """A1=1 ... G5=35 (letter*5 + digit, ordered by risk)."""
     letter = s.str[0].map(GRADE_MAP)
@@ -117,9 +95,7 @@ def main() -> None:
     y_train = train[TARGET].astype("int8")
     y_test = test[TARGET].astype("int8")
 
-    # ------------------------------------------------------------------
     # Engineered feature (before dropping issue_d / earliest_cr_line)
-    # ------------------------------------------------------------------
     header(tee, "ENGINEERED")
     for frame in (train, test):
         frame["credit_history_months"] = credit_history_months(frame)
@@ -128,9 +104,7 @@ def main() -> None:
     tee.line("  credit_history_months = issue_d - earliest_cr_line (months)")
     tee.line(f"    negative values: {n_neg}, unparseable: {n_nan} (raw earliest_cr_line dropped)")
 
-    # ------------------------------------------------------------------
     # Column drops
-    # ------------------------------------------------------------------
     header(tee, "DROPPED FROM X")
     drops: dict[str, str] = {}
     drops[TARGET] = "target -> y_train / y_test"
@@ -159,9 +133,7 @@ def main() -> None:
         tee.line(f"  {c:<{width}}  {reason}")
     tee.line(f"  ({len(drops)} columns dropped, incl. target/bookkeeping)")
 
-    # ------------------------------------------------------------------
     # Parse string-numeric columns
-    # ------------------------------------------------------------------
     header(tee, "PARSED TO NUMERIC")
     for frame in (X_train, X_test):
         frame["term"] = frame["term"].str.strip().str.split(" ").str[0].astype("int16")
@@ -175,9 +147,7 @@ def main() -> None:
         assert pd.api.types.is_numeric_dtype(X_train[col]), f"{col} is not numeric"
     tee.line("  int_rate, revol_util: already numeric in parquet — verified, no conversion needed")
 
-    # ------------------------------------------------------------------
     # Ordinal encoding
-    # ------------------------------------------------------------------
     header(tee, "ORDINAL ENCODING")
     for frame in (X_train, X_test):
         frame["grade"] = frame["grade"].map(GRADE_MAP).astype("int8")
@@ -185,9 +155,7 @@ def main() -> None:
     tee.line("  grade      A..G -> 1..7")
     tee.line("  sub_grade  A1..G5 -> 1..35 (both kept; redundancy is harmless for trees)")
 
-    # ------------------------------------------------------------------
     # Missing values — three numeric policies + categorical 'missing'
-    # ------------------------------------------------------------------
     header(tee, "MISSING VALUES (numeric)")
 
     mths_since_cols = sorted(c for c in X_train.columns if MTHS_SINCE_RX.match(c))
@@ -239,9 +207,7 @@ def main() -> None:
             tee.line(f"       {c}  ({X_test[c].isna().mean() * 100:.2f}% missing in test, median {med:g})")
             X_test[c] = X_test[c].fillna(med)
 
-    # ------------------------------------------------------------------
     # One-hot encoding (categories learned from train)
-    # ------------------------------------------------------------------
     header(tee, "ONE-HOT ENCODING (train categories; unseen test values -> all-zeros)")
     for col in ONE_HOT_COLS:
         for frame in (X_train, X_test):
@@ -261,9 +227,7 @@ def main() -> None:
     X_test = pd.get_dummies(X_test, columns=ONE_HOT_COLS, dtype="int8")
     X_test = X_test[X_train.columns]  # identical column order
 
-    # ------------------------------------------------------------------
     # Final checks + save
-    # ------------------------------------------------------------------
     assert list(X_train.columns) == list(X_test.columns)
     assert not X_train.isna().any().any(), "NaNs left in X_train"
     assert not X_test.isna().any().any(), "NaNs left in X_test"
