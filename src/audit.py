@@ -97,7 +97,7 @@ def slice_auc(tee: Tee, label: str, y: np.ndarray, proba: np.ndarray,
 
 def shap_audit() -> None:
     tee = Tee(AUDIT_TXT)
-    tee.line("Honest Mistake — audit notes (tuned XGBoost)")
+    tee.line("credit-default-leakage-audit — audit notes (tuned XGBoost)")
     tee.line(f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}")
 
     model = joblib.load(MODEL_PATH)
@@ -243,7 +243,7 @@ def shap_audit() -> None:
 
 def fairness_ablation() -> None:
     tee = Tee(FAIRNESS_TXT)
-    tee.line("Honest Mistake — fairness ablation notes")
+    tee.line("credit-default-leakage-audit — fairness ablation notes")
     tee.line(f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}")
     tee.line(f"Question: how much does the model rely on '{ABLATED_COL}'")
     tee.line("(the 'declined to state employment' marker) for its performance?")

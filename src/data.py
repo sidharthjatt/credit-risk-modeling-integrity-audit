@@ -136,7 +136,7 @@ def explore() -> None:
         raise SystemExit(f"ERROR: dataset not found at {RAW_CSV}")
 
     tee = Tee(EXPLORE_TXT)
-    tee.line(f"Honest Mistake — data exploration notes")
+    tee.line(f"credit-default-leakage-audit — data exploration notes")
     tee.line(f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}")
     tee.line(f"Source: {RAW_CSV.name} ({RAW_CSV.stat().st_size / 1e9:.2f} GB, read-only)")
 
@@ -216,7 +216,7 @@ def build() -> None:
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
     tee = Tee(BUILD_TXT)
-    tee.line("Honest Mistake — build_dataset notes")
+    tee.line("credit-default-leakage-audit — build_dataset notes")
     tee.line(f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}")
     tee.line(f"Source: {RAW_CSV.name} (read-only)")
 
@@ -255,7 +255,7 @@ def build() -> None:
 
     # Column drops (logged to leakage_drop_log.txt)
     log = Tee(DROP_LOG_TXT)
-    log.line("Honest Mistake — dropped-column log")
+    log.line("credit-default-leakage-audit — dropped-column log")
     log.line(f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}")
 
     width = max(len(c) for c in df.columns)
@@ -317,7 +317,7 @@ def split() -> None:
         raise SystemExit(f"ERROR: input not found at {OUT_PARQUET} — run python -m src.data first")
 
     tee = Tee(SPLIT_TXT)
-    tee.line("Honest Mistake — temporal split notes")
+    tee.line("credit-default-leakage-audit — temporal split notes")
     tee.line(f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}")
     tee.line(f"Source: {OUT_PARQUET.relative_to(PROJECT_ROOT)}")
 

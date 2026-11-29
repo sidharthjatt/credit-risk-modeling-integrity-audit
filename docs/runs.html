@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The runs — Honest Mistake</title>
-<meta name="description" content="Every recorded run of the leakage audit, with its configuration, how the canary's presence was established, and whether the scorer accepted it.">
+<title>The runs | credit-default-leakage-audit</title>
+<meta name="description" content="Every recorded run of the leakage audit: how it was set up, how the canary's presence was established, and whether the scorer accepted it.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
 <header class="mast">
   <div class="wrap wide">
     <div class="mast-row">
-      <p class="mast-title"><a href="index.html">Honest Mistake</a></p>
+      <p class="mast-title"><a href="index.html">credit-default-leakage-audit</a></p>
       <nav class="mast-nav">
         <a href="index.html">The benchmark</a>
         <a href="runs.html" aria-current="page">The runs</a>
@@ -25,15 +25,15 @@
 
   <h1>The runs</h1>
 
-  <p class="lede" id="lede">Every recorded run, with the configuration that
-  distinguishes it and the scorer's decision on it.</p>
+  <p class="lede" id="lede">Every recorded run, what set it apart, and what the
+  scorer decided about it.</p>
 
-  <p class="note">These are the real runs against live API calls. They were not all
-  configured alike: the tool surface changed between versions, the per-vintage
-  coverage scopes were withheld in one, the data dictionary's <code>populated</code>
-  field was suppressed in others, and the turn and call ceilings moved. A run the
-  scorer refused is one that stopped before the agent said it had finished; a
-  partial answer is not scored.</p>
+  <p class="note">These are the real runs, made with live API calls, and they were
+  not all set up the same way. The tool surface changed between versions, one run
+  had the per-year coverage figures withheld, others had the dictionary's
+  <code>populated</code> field removed, and the turn and call limits changed. The
+  scorer refuses a run that stopped before the agent said it was finished, because
+  a partial answer is not scored.</p>
 
   <div class="scroll"><table id="runs-table">
     <thead><tr>
@@ -53,8 +53,8 @@
   </table></div>
 
   <h2>How the canary's presence was established</h2>
-  <p class="note">The wording below is the export's own, unedited. The short name in
-  the table points at one of these.</p>
+  <p class="note">The wording below comes straight from the export. The short name in
+  the table refers to one of these.</p>
   <dl class="est-key" id="est-key"></dl>
 
   <div id="prov"></div>
@@ -88,7 +88,7 @@
     ...wordings.flatMap(w => {
       const covered = runs.filter(r => (r.canary || {}).established_by === w).map(r => r.label);
       return [
-        el('dt', {}, shortName(w) + ' — ' + covered.length + ' of ' + runs.length + ' runs'),
+        el('dt', {}, shortName(w) + ': ' + covered.length + ' of ' + runs.length + ' runs'),
         el('dd', { text: w }),
         el('dd', { class: 'note', text: covered.join(', ') })
       ];

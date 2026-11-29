@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Replay — Honest Mistake</title>
+<title>Replay | credit-default-leakage-audit</title>
 <meta name="description" content="One recorded run of the leakage audit, turn by turn, with every tool call, its arguments and the full result the agent received.">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,7 +12,7 @@
 <header class="mast">
   <div class="wrap">
     <div class="mast-row">
-      <p class="mast-title"><a href="index.html">Honest Mistake</a></p>
+      <p class="mast-title"><a href="index.html">credit-default-leakage-audit</a></p>
       <nav class="mast-nav">
         <a href="index.html">The benchmark</a>
         <a href="runs.html">The runs</a>
@@ -139,9 +139,9 @@
   if (scored.scored && (scored.flags || []).length) {
     out.append(el('h2', { text: 'The flags this run raised' }));
     out.append(el('p', { class: 'note' },
-      'Parsed from the final answer below. The verdict on each is the scorer’s, unchanged. '
-      + 'A verdict of "not credited" means the column is not one of the answer key’s '
-      + scoring.counts.true_positives + ' leaking columns; it is not a judgement of the argument.'));
+      'These are parsed from the final answer below, and each verdict is the scorer’s own. '
+      + '"Not credited" means the column is not one of the answer key’s '
+      + scoring.counts.true_positives + ' leaking columns. It says nothing about whether the argument is sound.'));
 
     for (const f of scored.flags) {
       const dl = el('dl', {},
@@ -172,10 +172,10 @@
   /* ---- the transcript ---- */
   out.append(el('h2', { text: 'The run, turn by turn' }));
   out.append(el('p', { class: 'note' },
-    'Messages are in the order they were recorded. Thinking blocks are summaries, '
-    + 'collapsed here; the API returned a summary rather than the raw reasoning. '
-    + 'A tool result appears on the call that produced it, and the turn where the '
-    + 'result was returned keeps its place in the order, pointing back at that call.'));
+    'Messages appear in the order they were recorded. Thinking blocks are collapsed, '
+    + 'and they hold summaries because the API returned a summary rather than the raw reasoning. '
+    + 'Each tool result is shown on the call that produced it, and the turn that returned it '
+    + 'keeps its place in the order with a link back to that call.'));
 
   const callTool = new Map();
   for (const m of run.messages) {
@@ -188,7 +188,7 @@
     for (const b of m.blocks || []) {
       if (b.type === 'thinking') {
         body.append(el('details', { class: 'block thinking' },
-          el('summary', { text: b.summary_empty ? 'Thinking — no summary in the record' : 'Thinking' }),
+          el('summary', { text: b.summary_empty ? 'Thinking (no summary in the record)' : 'Thinking' }),
           el('div', { class: 'inner' }, b.summary_empty
             ? el('p', { class: 'note', text: 'The run recorded an empty summary for this block. Nothing was dropped here by the export.' })
             : el('div', { class: 'thinking-summary', text: b.summary }))));
@@ -218,7 +218,7 @@
           const text = formatResult(b.result);
           call.append(el('details', Object.assign(
             { class: 'result' }, text.length < 400 ? { open: 'open' } : {}),
-            el('summary', { text: (b.result_is_error ? 'Error result' : 'Result') + ' — ' + bytes(text.length) + ' characters' }),
+            el('summary', { text: (b.result_is_error ? 'Error result' : 'Result') + ', ' + bytes(text.length) + ' characters' }),
             el('div', { class: 'inner' }, el('pre', { class: 'tall', text }))));
         }
         body.append(call);

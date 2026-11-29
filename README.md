@@ -1,24 +1,27 @@
-# Honest Mistake
+# credit-default-leakage-audit
 
-A credit default model built without leakage, and an agent that audits it
-without being told what to look for.
+A credit default model trained without data leakage, and an LLM agent that
+audits it for leaks.
 
 ## What this is and why
 
-Many public models on the Lending Club data report very high AUCs because
-they train on columns that are only filled in after a loan's outcome is
-known. This project removes every such column, splits by time, and gets a
-held-out ROC-AUC of 0.7296. Layer 1 is that model. Layer 2 gives an agent
-eight read-only tools over the finished model and asks whether its held-out
-figure can be trusted. To test whether the agent can find a leak at all, a
-leaking column is planted back into a second copy of the model (the
-canary). Every number below is produced by the code in this repository.
+Data leakage means a model learns from information it would not have when
+it is used. The Lending Club file mixes what was known at approval with
+what was recorded later, like payments after a default, and many public
+models on it score very high for that reason. I wanted to know what an
+honest model scores, and whether an agent could spot a leak by itself.
+
+Layer 1 is the model, XGBoost on 180 features. Layer 2 is an agent with
+eight read-only tools, asked whether the model's held-out score can be
+trusted but never told to look for leakage. To check it can find a leak at
+all, I planted one leaking column back into a second copy of the model, the
+canary.
 
 ## The data and the leakage rule
 
-Lending Club accepted loans, 2007-2018 (`accepted_2007_to_2018Q4.csv`,
-about 1.68 GB, read only). Kept: loans that ended Fully Paid or Charged
-Off, issued 2014-2017.
+The source is Lending Club's accepted loans for 2007-2018
+(`accepted_2007_to_2018Q4.csv`, about 1.68 GB, read only). I kept loans
+issued in 2014-2017 that ended Fully Paid or Charged Off.
 
 | Step | Rows |
 |---|---|
@@ -26,19 +29,21 @@ Off, issued 2014-2017.
 | Fully Paid or Charged Off | 1,345,310 |
 | Issued 2014-2017 | 1,061,042 |
 
-The target is `is_default`: 1 for Charged Off. The default rate is 21.14%.
+The target, `is_default`, is 1 for Charged Off; 21.14% of loans
+defaulted.
 
-The rule: a column is dropped if its value would not exist when the loan
-decision is made. 41 columns were dropped: 38 for that reason (payments
-received, recoveries, refreshed FICO scores, the hardship and settlement
-fields and a few others), and 3 more (`member_id` and `desc`, which are
-empty, and `loan_status`, the source of the label). Each is listed with
-its reason in `outputs/leakage_drop_log.txt`.
+My rule was that a column goes if its value would not exist on the day the
+loan decision is made. That removed 38 columns, including payments
+received, recoveries, FICO scores refreshed during the loan, and the
+hardship and settlement fields. Three more went because they are empty
+(`member_id`, `desc`) or are the label's source (`loan_status`). All 41 are
+listed with reasons in `outputs/leakage_drop_log.txt`.
 
-The split is by issue year: train on 2014-2016 (891,742 loans), test on
-2017 (169,300). Default rates rise across years (18.45%, 20.18%, 23.28%,
-23.12%), so the test year is harder than training. Hyperparameters were
-tuned on 2016 held out from training; the 2017 test set was scored once.
+I split by issue year, not at random, because a lender trains on past
+loans and scores future ones. Training is 2014-2016 (891,742 loans) and
+testing is 2017 (169,300). Default rates rise by year (18.45%, 20.18%,
+23.28%, 23.12%), so the test year is the harder one. Tuning fit on
+2014-2015 and validated on 2016, so 2017 was scored only once.
 
 ## Layer 1 results
 
@@ -50,79 +55,119 @@ On the 2017 test set:
 | XGBoost, untuned | 0.7181 | 0.4275 | 0.2139 |
 | XGBoost, tuned | **0.7296** | **0.4404** | 0.2173 |
 
-Tuning: 50 Optuna trials (TPE, seed 42); best trial #21 scored 0.72732 on
-2016, close to the 0.7296 on 2017. The PR-AUC floor is the test default
-rate, 0.2312.
+PR-AUC, the area under the precision-recall curve, rewards ranking the
+rarer defaulters well; random guessing scores the default rate, 0.2312.
+The Brier score is the mean squared error of the predicted probabilities.
 
-The SHAP audit (`outputs/audit_notes.txt`) finds `term`, `sub_grade`,
-`grade`, `dti` and `int_rate` at the top. ROC-AUC holds between 0.7268 and
-0.7334 across the four 2017 quarters. `emp_length_was_missing` (the
-applicant did not state employment length) raises a fairness question;
-dropping it costs 0.0003 ROC-AUC (0.7296 to 0.7293). Of the 22
-`_was_missing` flags, 11 never fire in 2017.
+Tuning ran 50 Optuna trials with TPE, a search that picks each new setting
+from how earlier trials went (seed 42). The best, trial #21, scored 0.72732
+on 2016, close to the test result.
+
+The audit (`outputs/audit_notes.txt`) uses SHAP, which splits a prediction
+into one contribution per feature. The top five are `term`, `sub_grade`,
+`grade`, `dti` and `int_rate`, and ROC-AUC stays between 0.7268 and 0.7334
+across the 2017 quarters. `emp_length_was_missing` (employment length not
+stated) raised a fairness question, but retraining without it cost only
+0.0003 ROC-AUC (down to 0.7293). Of the 22 `_was_missing` flags, 11 never
+fire in 2017.
 
 ## Layer 2: the agent
 
-A plain ReAct loop on the Anthropic API, with no framework. The system
-prompt never mentions leakage, timing, or removed columns; a self-check
-fails if any of 17 steering terms or any of the 224 documented column
-names appears in it.
+The agent is a plain ReAct loop on the Anthropic API, with no framework:
+the model alternates between reasoning and calling a tool until it has an
+answer. The system prompt never mentions leakage, timing or removed
+columns, so any such idea has to come from the agent. A self-check fails if
+any of 17 steering terms or 224 dictionary column names appears in it.
 
-**Tools.** `lookup_feature`, `search_data_dictionary`, `get_shap_ranking`,
+### Tools
+
+`lookup_feature`, `search_data_dictionary`, `get_shap_ranking`,
 `get_feature_shap_detail`, `get_ablation_result`, `get_feature_coverage`,
-`get_feature_target_association` and `get_correlated_features`. Each reads
-one fixed precomputed file; none takes a path, lists a directory, or runs
-code. The files holding the answer (the drop log, the Layer 1 notes, the
-dictionary source and the answer key) are unreachable from every tool.
-Two switches, set when the tool layer is built and invisible to the agent,
-withhold the dictionary's `populated` field (when a column gets its value)
-or the per-year figures.
+`get_feature_target_association` and `get_correlated_features` each read one
+precomputed file; none takes a path, lists a directory or runs code. I kept
+them read-only so the files holding the answer (the drop log, Layer 1 notes,
+dictionary source and answer key) stay out of reach. Two
+hidden switches can withhold the dictionary's `populated` field, which says
+when a column gets its value, or the per-year figures.
 
-**Honest cache vs canary.** The canary model adds `recoveries` back. It is
-only written after a charge-off, and it lifts ROC-AUC from 0.7296 to
-0.8730 (PR-AUC 0.4404 to 0.8017). It takes 44.6% of total mean |SHAP|. The
-agent flagged it in all 3 canary runs. On the honest model there is
-nothing to find, and every scored honest run still flagged at least one
-column; none of those 14 wrong flags claims post-outcome information.
-Details are in [LAYER2_EVAL.md](outputs/agent_cache/LAYER2_EVAL.md).
+### The honest cache and the canary
 
-**Retrieval.** Dictionary search matches column names literally, then
-ranks descriptions by embedding distance (`BAAI/bge-small-en-v1.5` in a
-local Postgres with pgvector). Over 28 probes, recall@10 rose from 0.305
-(substring matching) to 0.551, and MRR from 0.375 to 0.757
+The honest cache is the Layer 1 model as built; any flag there is wrong. The canary model adds `recoveries` back, which is only filled in
+after a charge-off and so holds the answer. It lifts
+ROC-AUC to 0.8730 and PR-AUC to 0.8017 and carries 44.6% of total mean
+absolute SHAP. The agent flagged it in all 3 canary runs.
+
+The honest runs surprised me: with nothing to find, every scored one still
+flagged at least one column. None of the 14 wrong flags across all scored
+runs claims post-outcome information. They point at missingness, drift and
+unfinished 2017 outcomes instead
+([LAYER2_EVAL.md](outputs/agent_cache/LAYER2_EVAL.md)).
+
+### Retrieval
+
+Dictionary search matches column names literally, then ranks descriptions
+by embedding distance. An embedding turns text into numbers so that similar
+meanings sit close together; I use `BAAI/bge-small-en-v1.5` in a local
+Postgres with pgvector, its vector search extension. On 28 probe questions,
+recall@10 (the share of expected columns in the first 10 results) rose from
+0.305 with substring matching to 0.551. MRR, which scores 1 if the first
+correct hit is ranked first, 1/2 if second and so on, rose from 0.375 to
+0.757
 ([RETRIEVAL_EVAL.md](outputs/agent_cache/RETRIEVAL_EVAL.md)).
 
-**Caching.** run11 used prompt caching with one moving cache marker. Its
-input cost was 71.1% below the same tokens at the plain input rate,
-recomputed from its 11 spend-ledger lines.
+### Caching
 
-**Run register.** Tools: 5 = the first five tools, 8 = all eight.
+run11 used prompt caching, where the API keeps the unchanged start of a
+request so later calls pay less for it. Recomputed from its 11 spend-ledger
+lines, its input cost was 71.1% below the plain rate.
+
+### What went wrong
+
+Most mistakes showed up only when I read what the agent wrote.
+
+Hard negatives are 14 columns that look suspicious but are fine: bureau
+fields known at application whose dictionary entry says collection began
+around December 2015. The key listed only these parents, so when run3
+flagged two of their `_was_missing` twins the report said none were
+flagged. The agent's reasons quoted the December 2015 wording, which
+is how I caught it. A twin is now scored as its parent.
+
+The scorer's canary block was the same for every run, so honest runs
+reported `recoveries` as missed. It now depends on whether the run had it.
+
+run9 hit the 20-turn limit after 23 calls to `get_feature_coverage`. I
+guessed that withholding `populated` needed more turns and reran with 30 as
+run10, which finished at turn 12. It was run-to-run variance, and my guess
+was wrong.
+
+### Run register
+
+Tools: 5 is the first five, 8 is all eight.
 
 | Run | Tools | Config | Features | Result | Flags | TP | FP | Canary |
 |---|---|---|---|---|---|---|---|---|
-| run3 | 5 | populated on | 180 | completed, 16 turns / 52 calls | 2 | 0 | 2 | — |
-| run4 | 5 | populated off | 180 | completed, 16 turns / 50 calls | 3 | 0 | 3 | — |
+| run3 | 5 | populated on | 180 | completed, 16 turns / 52 calls | 2 | 0 | 2 | n/a |
+| run4 | 5 | populated off | 180 | completed, 16 turns / 50 calls | 3 | 0 | 3 | n/a |
 | run5 | 5 | populated on | 181 | completed, 6 turns / 13 calls | 1 | 1 | 0 | caught |
 | run6 | 8 | populated on, all years | 181 | completed, 6 turns / 17 calls | 1 | 1 | 0 | caught |
-| run7 | 8 | populated on, all years | 180 | completed, 14 turns / 33 calls | 1 | 0 | 1 | — |
+| run7 | 8 | populated on, all years | 180 | completed, 14 turns / 33 calls | 1 | 0 | 1 | n/a |
 | run8 | 8 | populated on, split only | 181 | completed, 13 turns / 31 calls | 3 | 1 | 2 | caught |
-| run9 | 8 | populated off, all years | 180 | turn limit at 20, unusable | none | — | — | — |
-| run10 | 8 | populated off, all years, 30 turns | 180 | completed, 12 turns / 29 calls | 3 | 0 | 3 | — |
-| run11 | 8 | populated on, all years, caching | 180 | completed, 11 turns / 33 calls | 3 | 0 | 3 | — |
+| run9 | 8 | populated off, all years | 180 | turn limit at 20, unusable | none | n/a | n/a | n/a |
+| run10 | 8 | populated off, all years, 30 turns | 180 | completed, 12 turns / 29 calls | 3 | 0 | 3 | n/a |
+| run11 | 8 | populated on, all years, caching | 180 | completed, 11 turns / 33 calls | 3 | 0 | 3 | n/a |
 
-Three earlier runs (firstlight, run1, run2) hit a limit and are not
-scored. All twelve are replayable on the
+Three earlier runs (firstlight, run1, run2) hit a limit and are not scored.
+All twelve can be replayed on the
 [site](https://sidharthjatt.github.io/honest-mistake/).
 
 ## How the results were verified
 
-The whole pipeline was rebuilt from the raw CSV with the current code. It
-reproduced every number above, all ten cache tables byte for byte, and
-every figure except the SHAP beeswarm, whose point jitter is unseeded. The
-Optuna search was also rerun: same best trial, same 50 trial results. The
-agent-side code was checked against recorded outputs: 312 tool calls, 53
-answer parses, the built API requests and the mock run are identical, and
-all twelve recorded runs score the same.
+After simplifying the code I rebuilt everything from the raw CSV. It
+reproduced every number above, all ten cache tables byte for byte, every
+figure except the SHAP beeswarm (its jitter is unseeded) and the same 50
+Optuna trials. For the agent, 312 tool calls, 53 answer parses, the API
+requests and the mock run matched the recorded outputs, and all twelve runs
+score the same.
 
 ## How to run it
 
@@ -134,18 +179,18 @@ pip install -r requirements.txt
 cp .env.example .env          # then set PG_PASSWORD, and ANTHROPIC_API_KEY for live runs
 ```
 
-With only the repository (no data, no key):
+With only the repository, no data or key:
 
 ```bash
 python -m agent.evaluate --all        # score the twelve recorded runs
-python -m agent.evaluate --caching    # the 71.1% caching figure
+python -m agent.evaluate --caching    # the caching saving
 python -m agent.llm --selftest        # request building, ledger, mock loop
 python -m agent.agent --check-prompt  # the steering check
 ```
 
 The full pipeline needs the CSV from the
 [Kaggle Lending Club dataset](https://www.kaggle.com/datasets/wordsforthewise/lending-club/data)
-in `data/raw/`, then about 35 minutes:
+in `data/raw/` and takes about 35 minutes:
 
 ```bash
 python -m src.data --explore              # exploration notes
@@ -158,7 +203,8 @@ python -m agent.cache --plant-canary      # the canary model
 python -m agent.cache --variant canary
 ```
 
-Semantic search needs the pgvector container:
+Semantic search needs the pgvector container. Without it, search falls back
+to substring matching and the run records that.
 
 ```bash
 docker compose --env-file .env -f docker/docker-compose.yml up -d --wait
@@ -166,12 +212,8 @@ python -m agent.dictionary --build-index
 python -m agent.dictionary --eval
 ```
 
-Without it, search falls back to substring matching and the run records
-that it did.
-
-An agent run needs the caches from the pipeline above. Mock mode replays
-scripted replies and needs no key; `--real` makes live calls and costs
-money:
+An agent run needs the caches above. Mock mode replays scripted replies
+with no key; `--real` makes live calls and costs money.
 
 ```bash
 python -m agent.agent                     # mock run
@@ -181,20 +223,18 @@ python -m scripts.export_site             # rebuild the site data
 
 ## Limitations
 
-- **The 2017 test set is biased toward fast outcomes.** The data ends in
-  December 2018, so 2017 loans only appear if they were repaid early or
-  defaulted early. Its 23.12% default rate is not the true 2017 rate.
-- **Probabilities are not calibrated.** Class weighting inflates the
-  Brier score; ROC-AUC and PR-AUC are unaffected.
-- **One planted leak, and an obvious one.** The dictionary, SHAP and the
-  ablation all point at `recoveries`. A subtle leak is not tested.
-- **Recall says little.** Only 1 of the 39 answer-key columns is in any
-  model (the canary), so recall is 1/39 at best and zero on the honest
-  model.
-- **The prompt and the answer key ask different questions.** The key
-  credits only removed columns; a real drift or censoring problem would
-  score as a wrong flag. The agent's reasons are not graded.
-- **Withholding `populated` tests little.** 36 of the 39 leaking columns
-  state their timing in their description.
-- **Small samples.** Three canary runs and five scored honest runs; run9
-  and run10 show how much one configuration can vary.
+- The 2017 test set leans toward fast outcomes. The data ends in December
+  2018, so a 2017 loan appears only if it was repaid or defaulted early,
+  and its default rate is not the true 2017 rate.
+- The probabilities are not calibrated. Class weighting, which gives
+  defaulters more weight in training, inflates the Brier score.
+- There is one planted leak, and an obvious one: the dictionary, SHAP and
+  retraining all point at `recoveries`. A subtle leak is untested.
+- Recall says little. Only 1 of the 39 answer-key columns is in any model
+  (the canary), so recall is 1/39 at best and zero on the honest model.
+- The key credits only removed columns, so a real drift or censoring
+  problem would count as a wrong flag. The agent's reasons are not graded.
+- Withholding `populated` tests little: 36 of the 39 leaking columns state
+  their timing in the description anyway.
+- The samples are small, three canary runs and five scored honest runs,
+  and run9 and run10 show how much one setup can vary.

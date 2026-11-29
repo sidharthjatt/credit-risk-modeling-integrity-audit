@@ -5,18 +5,18 @@
 # retrieval client at the wrong database without noticing. 5433 is not a
 # preference, it is the thing that keeps the two apart.
 #
-#   docker compose -f docker/docker-compose.yml up -d --wait
-#   docker compose -f docker/docker-compose.yml down        (keeps data)
-#   docker compose -f docker/docker-compose.yml down -v     (drops data)
+#   docker compose --env-file .env -f docker/docker-compose.yml up -d --wait
+#   docker compose --env-file .env -f docker/docker-compose.yml down        (keeps data)
+#   docker compose --env-file .env -f docker/docker-compose.yml down -v     (drops data)
 
-name: honest-mistake
+name: credit-default-leakage-audit
 
 services:
   pgvector:
     # Pinned tag, not :latest — the index is rebuilt from this image and
     # a silent Postgres or pgvector bump would change it underneath us.
     image: pgvector/pgvector:0.8.0-pg17
-    container_name: honest-mistake-pgvector
+    container_name: credit-default-leakage-audit
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${PG_DB}
@@ -40,4 +40,4 @@ services:
 
 volumes:
   pgdata:
-    name: honest-mistake-pgdata
+    name: credit-default-leakage-audit-pgdata
