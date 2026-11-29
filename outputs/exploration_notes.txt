@@ -1,5 +1,5 @@
-Honest Mistake — data exploration notes
-Generated: 2026-07-02 12:12:33
+credit-risk-modeling-integrity-audit — data exploration notes
+Generated: 2026-11-29 12:26:19
 Source: accepted_2007_to_2018Q4.csv (1.68 GB, read-only)
 
 ======================================================================

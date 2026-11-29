@@ -1,5 +1,5 @@
-Honest Mistake — fairness ablation notes
-Generated: 2026-07-03 00:26:58
+credit-risk-modeling-integrity-audit — fairness ablation notes
+Generated: 2026-11-29 12:29:02
 Question: how much does the model rely on 'emp_length_was_missing'
 (the 'declined to state employment' marker) for its performance?
 
@@ -9,7 +9,7 @@ SETUP
   params: best_params.json (trial #21), scale_pos_weight 3.815 — identical to xgb_tuned
   only difference: 'emp_length_was_missing' dropped (180 -> 179 features)
   cohort size: flag=1 on 5.89% of train rows
-  retrain time: 37.0s
+  retrain time: 36.0s
 
 ======================================================================
 RESULTS — temporal 2017 test set

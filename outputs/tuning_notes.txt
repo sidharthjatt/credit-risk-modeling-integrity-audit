@@ -1,5 +1,5 @@
-Honest Mistake — tuning notes
-Generated: 2026-07-02 23:45:15
+credit-risk-modeling-integrity-audit — tuning notes
+Generated: 2026-11-29 15:17:17
 
 ======================================================================
 TEMPORAL VALIDATION SPLIT (inside train — 2017 never touched)
@@ -11,7 +11,7 @@ TEMPORAL VALIDATION SPLIT (inside train — 2017 never touched)
 ======================================================================
 OPTUNA STUDY — 50 trials, TPE(seed=42), maximize val ROC-AUC
 ======================================================================
-  total study time: 17.2 min (20.6s / trial avg)
+  total study time: 16.3 min (19.6s / trial avg)
   best trial: #21  val ROC-AUC 0.72732
   best params:
     max_depth          8
@@ -29,7 +29,7 @@ OPTUNA STUDY — 50 trials, TPE(seed=42), maximize val ROC-AUC
 FINAL RETRAIN on full train (2014-2016)
 ======================================================================
   scale_pos_weight recomputed on full train: 3.815 (tuning used fit-years 4.118)
-  train time: 38.7s
+  train time: 36.3s
 
 ======================================================================
 METRICS — XGBoost TUNED (temporal 2017 test set)

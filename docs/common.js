@@ -110,7 +110,7 @@ function renderProvenance(bundle) {
     el('h4', { text: 'What was stripped, and why' }),
     el('p', { class: 'prov-line' },
       el('b', { text: (stripped.fields || []).join(', ') }),
-      ' — ', bytes(stripped.bytes_removed || 0), ' bytes removed.'),
+      ': ', bytes(stripped.bytes_removed || 0), ' bytes removed.'),
     el('p', { class: 'note', text: stripped.why || '' }),
     bundle.reasoning_note ? el('p', { class: 'note', text: bundle.reasoning_note }) : null
   );
@@ -129,13 +129,13 @@ function renderProvenance(bundle) {
   if ((bundle.cannot_carry || []).length) {
     const list = el('ul', { class: 'plain note' });
     for (const item of bundle.cannot_carry) {
-      list.append(el('li', {}, el('b', { text: item.what }), ' — ', item.why));
+      list.append(el('li', {}, el('b', { text: item.what }), ': ', item.why));
     }
     inner.append(el('h4', { text: 'What this bundle cannot carry' }), list);
   }
 
   return el('details', { class: 'prov', open: 'open' },
-    el('summary', { text: 'Provenance — where every figure on this page comes from' }),
+    el('summary', { text: 'Provenance: where every figure on this page comes from' }),
     inner);
 }
 

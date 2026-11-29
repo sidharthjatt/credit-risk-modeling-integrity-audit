@@ -84,7 +84,7 @@ def credit_history_months(frame: pd.DataFrame) -> pd.Series:
 
 def main() -> None:
     tee = Tee(NOTES_TXT)
-    tee.line("credit-default-leakage-audit — feature-prep notes")
+    tee.line("credit-risk-modeling-integrity-audit — feature-prep notes")
     tee.line(f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}")
     tee.line("All statistics fit on TRAIN ONLY, applied to both splits.")
 

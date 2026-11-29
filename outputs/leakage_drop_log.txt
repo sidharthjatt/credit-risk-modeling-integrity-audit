@@ -1,5 +1,5 @@
-Honest Mistake — dropped-column log
-Generated: 2026-07-02 15:52:21
+credit-risk-modeling-integrity-audit — dropped-column log
+Generated: 2026-11-29 12:26:48
 
 ======================================================================
 LEAKAGE DROPS (38 columns — post-loan info)

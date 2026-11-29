@@ -1,4 +1,4 @@
-# credit-default-leakage-audit
+# Credit Risk Modeling & Integrity Audit
 
 A credit default model trained without data leakage, and an LLM agent that
 audits it for leaks.

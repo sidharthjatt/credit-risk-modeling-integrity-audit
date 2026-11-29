@@ -1,5 +1,5 @@
-Honest Mistake — feature-prep notes
-Generated: 2026-07-02 17:19:29
+credit-risk-modeling-integrity-audit — feature-prep notes
+Generated: 2026-11-29 12:26:52
 All statistics fit on TRAIN ONLY, applied to both splits.
 Loaded train (891742, 112), test (169300, 112)
 

@@ -1,5 +1,5 @@
-Honest Mistake — temporal split notes
-Generated: 2026-07-02 16:38:18
+credit-risk-modeling-integrity-audit — temporal split notes
+Generated: 2026-11-29 12:26:49
 Source: data/processed/loans_2014_2017.parquet
 
 ======================================================================

@@ -120,7 +120,7 @@ def evaluate_tuned(tee: Tee, name: str, y_true, proba) -> dict:
 
 def baselines() -> None:
     tee = Tee(BASELINE_TXT)
-    tee.line("credit-default-leakage-audit — baseline notes")
+    tee.line("credit-risk-modeling-integrity-audit — baseline notes")
     tee.line(f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}")
     tee.line("No tuning, no feature selection, no threshold optimization — this is the bar.")
 
@@ -215,7 +215,7 @@ def baselines() -> None:
     ax_pr.set_title("Precision-Recall — temporal 2017 test set")
     ax_pr.legend()
 
-    fig.suptitle("credit-default-leakage-audit — baseline models (untuned)")
+    fig.suptitle("credit-risk-modeling-integrity-audit — baseline models (untuned)")
     fig.tight_layout()
     FIG_PNG.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(FIG_PNG, dpi=150)
@@ -237,7 +237,7 @@ def baselines() -> None:
 
 def tune() -> None:
     tee = Tee(TUNING_TXT)
-    tee.line("credit-default-leakage-audit — tuning notes")
+    tee.line("credit-risk-modeling-integrity-audit — tuning notes")
     tee.line(f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}")
 
     # Load train side only — 2017 test stays untouched during tuning

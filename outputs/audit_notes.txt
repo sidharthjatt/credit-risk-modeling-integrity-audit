@@ -1,5 +1,5 @@
-Honest Mistake — audit notes (tuned XGBoost)
-Generated: 2026-11-29 04:55:32
+credit-risk-modeling-integrity-audit — audit notes (tuned XGBoost)
+Generated: 2026-11-29 12:27:55
 Test set: 169,300 rows, overall ROC-AUC 0.7296
 
 ======================================================================

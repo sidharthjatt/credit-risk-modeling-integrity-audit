@@ -9,14 +9,14 @@
 #   docker compose --env-file .env -f docker/docker-compose.yml down        (keeps data)
 #   docker compose --env-file .env -f docker/docker-compose.yml down -v     (drops data)
 
-name: credit-default-leakage-audit
+name: credit-risk-modeling-integrity-audit
 
 services:
   pgvector:
     # Pinned tag, not :latest — the index is rebuilt from this image and
     # a silent Postgres or pgvector bump would change it underneath us.
     image: pgvector/pgvector:0.8.0-pg17
-    container_name: credit-default-leakage-audit
+    container_name: credit-risk-modeling-integrity-audit
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${PG_DB}
@@ -40,4 +40,4 @@ services:
 
 volumes:
   pgdata:
-    name: credit-default-leakage-audit-pgdata
+    name: credit-risk-modeling-integrity-audit-pgdata
