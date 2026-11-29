@@ -4,7 +4,7 @@ Everything is fit on train only (medians, category lists, ordinal maps),
 then applied identically to both splits.
 
 Decisions (agreed 2026-07-02):
-  - joint/sec_app columns: dropped (100% null in train — no signal to fit)
+  - joint/sec_app columns: dropped (100% null in train, no signal to fit)
   - earliest_cr_line: engineered into credit_history_months, raw dropped
   - addr_state: one-hot despite 51 categories
   - Dec-2015+ bureau block: train-median impute + was_missing flag
@@ -29,7 +29,7 @@ NOTES_TXT = PROJECT_ROOT / "outputs" / "features_notes.txt"
 TARGET = "is_default"
 SENTINEL = 999
 
-# Row identifiers / free text — no generalizable signal, some near-unique.
+# Row identifiers / free text: no generalizable signal, some near-unique.
 ID_TEXT_DROPS = {
     "id":        "row identifier, unique per row",
     "url":       "row identifier (loan URL), unique per row",
@@ -38,7 +38,7 @@ ID_TEXT_DROPS = {
     "zip_code":  "masked to 3 digits (e.g. 190xx), 937 uniques",
 }
 
-# Split bookkeeping — kept in train/test.parquet but never features.
+# Split bookkeeping: kept in train/test.parquet but never features.
 BOOKKEEPING = ["issue_d", "issue_year"]
 
 # LC only collected these from ~Dec 2015 → ~65% missing in train, missing
@@ -49,14 +49,14 @@ BUREAU_2015_BLOCK = [
     "max_bal_bc", "all_util", "inq_fi", "total_cu_tl", "inq_last_12m",
 ]
 
-# "Months since <derogatory event>" — missing = event never happened.
+# "Months since <derogatory event>": missing = event never happened.
 # Selected by regex so nothing in the family slips through.
 MTHS_SINCE_RX = re.compile(r"^mths_since_")
 
 ONE_HOT_COLS = [
     "home_ownership", "verification_status", "purpose",
     "initial_list_status", "application_type", "disbursement_method",
-    "addr_state",  # 51 categories — agreed exception to the <=15 rule
+    "addr_state",  # 51 categories, agreed exception to the <=15 rule
 ]
 
 GRADE_MAP = {g: i + 1 for i, g in enumerate("ABCDEFG")}  # A=1 ... G=7
@@ -121,7 +121,7 @@ def main() -> None:
     X_train = train.drop(columns=list(drops))
     X_test = test.drop(columns=list(drops))
 
-    # Zero-variance columns (constant incl. NaN pattern) — fit on train.
+    # Zero-variance columns (constant incl. NaN pattern), fit on train.
     zero_var = [c for c in X_train.columns if X_train[c].nunique(dropna=False) <= 1]
     for c in zero_var:
         drops[c] = "zero variance in train (constant)"
@@ -141,7 +141,7 @@ def main() -> None:
     tee.line("  term        ' 36 months' -> 36 / 60")
     tee.line("  emp_length  '< 1 year' -> 0 ... '10+ years' -> 10 (missing -> flag + train median)")
 
-    # int_rate / revol_util: spec said strip '%' if strings — they are
+    # int_rate / revol_util: spec said strip '%' if strings, but they are
     # already float in the parquet, so assert instead of convert.
     for col in ("int_rate", "revol_util"):
         assert pd.api.types.is_numeric_dtype(X_train[col]), f"{col} is not numeric"
@@ -155,7 +155,7 @@ def main() -> None:
     tee.line("  grade      A..G -> 1..7")
     tee.line("  sub_grade  A1..G5 -> 1..35 (both kept; redundancy is harmless for trees)")
 
-    # Missing values — three numeric policies + categorical 'missing'
+    # Missing values: three numeric policies + categorical 'missing'
     header(tee, "MISSING VALUES (numeric)")
 
     mths_since_cols = sorted(c for c in X_train.columns if MTHS_SINCE_RX.match(c))

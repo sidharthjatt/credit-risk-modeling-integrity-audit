@@ -183,7 +183,7 @@ def explore() -> None:
     header(tee, "4. TOTAL ROW COUNT (full file, chunked)")
     tee.line(f"  {n_rows:,} rows")
 
-    # 5. Missing-value % — top 20 (sample-based estimate)
+    # 5. Missing-value %, top 20 (sample-based estimate)
     header(tee, f"5. TOP 20 MOST-MISSING COLUMNS (estimate from {SAMPLE_ROWS:,}-row sample)")
     missing = sample.isna().mean().sort_values(ascending=False).head(20)
     for col, frac in missing.items():

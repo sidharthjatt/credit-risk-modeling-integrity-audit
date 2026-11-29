@@ -1,19 +1,13 @@
-# Data (large raw + regenerable processed files — keep on disk, out of git)
+# Data: the raw CSV and the processed files are rebuilt locally
 data/raw/
 data/processed/
 
-# Model artifacts (except the small best-params records, which carry the
-# tuned settings and the canary's before/after AUCs that answer_key reads)
+# Models, except the two small parameter records that answer_key reads
 outputs/models/*
 !outputs/models/best_params.json
 !outputs/models/best_params_canary.json
 
-# Agent caches (regenerable). Only the per-row SHAP matrices are excluded;
-# they are 30 MB each. Everything else in these directories is a small
-# evidence file and is tracked by default. Written this way round on
-# purpose: the previous form listed each tracked file by name, and three
-# times a new artefact was silently left untracked because nobody
-# remembered to add a line for it.
+# Per-row SHAP matrices (about 30 MB each); the rest of the caches is tracked
 outputs/agent_cache/*.parquet
 outputs/agent_cache_canary/*.parquet
 
@@ -32,6 +26,5 @@ __pycache__/
 # macOS
 .DS_Store
 
-# Local editor and preview config. launch.json holds the static preview
-# server for docs/, which is a local convenience and not part of the site.
+# Local editor and preview config
 .claude/

@@ -191,7 +191,7 @@ def assert_aligned(X, pre, y, split_name):
 
 
 # ----------------------------------------------------------------------
-# Artefact 1 — coverage_profile.csv
+# Artefact 1: coverage_profile.csv
 # ----------------------------------------------------------------------
 def build_coverage(X_train, X_test, year_train, features, flag_of):
     scopes = [("train", X_train, None), ("test", X_test, None)]
@@ -230,7 +230,7 @@ def build_coverage(X_train, X_test, year_train, features, flag_of):
 
 
 # ----------------------------------------------------------------------
-# Artefact 2 — univariate_assoc.csv
+# Artefact 2: univariate_assoc.csv
 # ----------------------------------------------------------------------
 def auc_from_ranks(values, y):
     """Mann-Whitney U expressed as ROC-AUC, using the raw feature as the
@@ -286,7 +286,7 @@ def build_univariate(X_train, X_test, y_train, y_test, year_train, features):
 
 
 # ----------------------------------------------------------------------
-# Artefact 3 — correlation_topk.csv
+# Artefact 3: correlation_topk.csv
 # ----------------------------------------------------------------------
 def build_correlation(X_test, features):
     mat = X_test[features].to_numpy(dtype="float64", copy=True)

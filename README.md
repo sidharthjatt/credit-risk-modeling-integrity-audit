@@ -169,6 +169,30 @@ Optuna trials. For the agent, 312 tool calls, 53 answer parses, the API
 requests and the mock run matched the recorded outputs, and all twelve runs
 score the same.
 
+## Project structure
+
+```text
+src/                   Layer 1, the model
+  data.py              filter the raw CSV, drop leaking columns, split by year
+  features.py          build the 180 features, fit on train only
+  train.py             baselines and the tuned XGBoost model
+  audit.py             SHAP audit, slice AUCs and the fairness ablation
+agent/                 Layer 2, the agent
+  agent.py             system prompt, ReAct loop and run records
+  tools.py             the eight read-only tools and the two switches
+  llm.py               API calls, spend ledger and the mock self-test
+  dictionary.py        data dictionary lookup and search, pgvector index
+  cache.py             precomputes the files the tools read, plants the canary
+  answer_key.py        the columns that count as correct and wrong flags
+  evaluate.py          parses and scores runs, figures, caching saving
+  data/                dictionary, tool schemas, retrieval probes, mock replies
+scripts/
+  export_site.py       writes the site data in docs/data/
+docker/                Postgres with pgvector for the dictionary index
+docs/                  the static site
+outputs/               notes, figures, tool caches and recorded agent runs
+```
+
 ## How to run it
 
 Python 3.11.
@@ -238,3 +262,8 @@ python -m scripts.export_site             # rebuild the site data
   their timing in the description anyway.
 - The samples are small, three canary runs and five scored honest runs,
   and run9 and run10 show how much one setup can vary.
+
+## License
+
+The code is MIT licensed (see `LICENSE`). The Lending Club data is not
+included and stays under its own terms on Kaggle.

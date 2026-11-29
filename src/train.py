@@ -136,7 +136,7 @@ def baselines() -> None:
 
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Model A — logistic regression (scaler inside pipeline: fit on train only)
+    # Model A: logistic regression (scaler inside pipeline: fit on train only)
     logreg = Pipeline([
         ("scaler", StandardScaler()),
         ("clf", LogisticRegression(max_iter=2000, class_weight="balanced")),
@@ -160,7 +160,7 @@ def baselines() -> None:
     proba_logreg = logreg.predict_proba(X_test)[:, 1]
     m_logreg = evaluate_baseline(tee, "LogisticRegression", y_test, proba_logreg)
 
-    # Model B — XGBoost, defaults except the agreed handful
+    # Model B: XGBoost, defaults except the agreed handful
     xgb = XGBClassifier(
         n_estimators=300,
         tree_method="hist",
@@ -190,7 +190,7 @@ def baselines() -> None:
     tee.line("  unweighted or calibrated models without re-reading this note.")
     tee.line("  Ranking metrics (ROC-AUC, PR-AUC) are unaffected by the weighting.")
 
-    # Figure — ROC + PR, both models
+    # Figure: ROC + PR, both models
     fig, (ax_roc, ax_pr) = plt.subplots(1, 2, figsize=(12, 5))
 
     for name, proba, m in (
@@ -240,13 +240,13 @@ def tune() -> None:
     tee.line("credit-risk-modeling-integrity-audit — tuning notes")
     tee.line(f"Generated: {datetime.now():%Y-%m-%d %H:%M:%S}")
 
-    # Load train side only — 2017 test stays untouched during tuning
+    # Load train side only; the 2017 test set stays untouched during tuning
     X_train = pd.read_parquet(PROCESSED / "X_train.parquet")
     y_train = pd.read_parquet(PROCESSED / "y_train.parquet")["is_default"]
     meta = pd.read_parquet(PROCESSED / "train.parquet",
                            columns=["issue_year", "is_default"])
 
-    # X_train has no issue_year (by design) — align positionally with
+    # X_train has no issue_year (by design), so align positionally with
     # train.parquet and PROVE the alignment via the target column.
     assert len(meta) == len(X_train), "row count mismatch vs train.parquet"
     assert (meta["is_default"].to_numpy() == y_train.to_numpy()).all(), \
@@ -330,7 +330,7 @@ def tune() -> None:
     proba_tuned = final.predict_proba(X_test)[:, 1]
     m_tuned = evaluate_tuned(tee, "XGBoost TUNED", y_test, proba_tuned)
 
-    # Re-score the saved baselines (predict only — no retraining).
+    # Re-score the saved baselines (predict only, no retraining).
     baselines = {}
     for name, fname in (("LogReg (reference)", "baseline_logreg.joblib"),
                         ("XGBoost baseline", "baseline_xgb.joblib")):

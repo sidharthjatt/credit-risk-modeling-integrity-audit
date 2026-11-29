@@ -145,7 +145,7 @@ def shap_audit() -> None:
         tag = f"   <-- {kind}" if kind else ""
         tee.line(f"    {rank:>2}. {col:<35} {val:.4f}{tag}")
 
-    # Sanity check — audit findings
+    # Sanity check: audit findings
     header(tee, "SANITY CHECK — who is carrying the model?")
     core = ["grade", "sub_grade", "int_rate", "term", "dti",
             "credit_history_months", "fico_range_low", "fico_range_high",
@@ -179,7 +179,7 @@ def shap_audit() -> None:
         tee.line("  No missing-flags or dummies in the top 20 — attribution mass sits")
         tee.line("  on real application/bureau variables. No findings here.")
 
-    # Local waterfalls — 3 cases from the SHAP sample
+    # Local waterfalls: 3 cases from the SHAP sample
     header(tee, "LOCAL EXPLANATIONS — 3 cases (probas inflated by class weighting;")
     tee.line("'borderline' means score space, not calibrated risk)")
 
@@ -198,7 +198,7 @@ def shap_audit() -> None:
         for col in top3.index:
             tee.line(f"      {col:<35} shap {row_contrib[col]:+.3f}  (value {X_s.iloc[i][col]:g})")
 
-    # Slice analysis — full test set
+    # Slice analysis: full test set
     header(tee, f"SLICE AUCs (overall {overall_auc:.4f}; flag if > {SLICE_AUC_DROP} below)")
 
     tee.line("  By 2017 quarter (later quarters = less time to resolve —")

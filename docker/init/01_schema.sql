@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS dict_entries (
     feature      text PRIMARY KEY,
     description  text NOT NULL,
 
-    -- INVARIANT — populated is stored so it can be returned alongside a
+    -- INVARIANT: populated is stored so it can be returned alongside a
     -- hit, and for no other purpose. It must never be indexed, never be
     -- turned into a tsvector, never appear in a WHERE clause, and never
     -- contribute to retrieval scoring in any form.
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS dict_entries (
 --
 -- The table holds 224 rows. An approximate-nearest-neighbour index is a
 -- trade: it buys sublinear search and pays for it in recall. At this size
--- there is nothing to buy — a sequential scan over 224 vectors of 384
+-- there is nothing to buy: a sequential scan over 224 vectors of 384
 -- dimensions is well under a millisecond, and it is exact. An ANN index
 -- would be slower to build, no faster to query, and would introduce a
 -- recall parameter that could quietly change which entries the agent

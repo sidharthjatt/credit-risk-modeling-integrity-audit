@@ -13,7 +13,7 @@ name: credit-risk-modeling-integrity-audit
 
 services:
   pgvector:
-    # Pinned tag, not :latest — the index is rebuilt from this image and
+    # Pinned tag, not :latest. The index is rebuilt from this image and
     # a silent Postgres or pgvector bump would change it underneath us.
     image: pgvector/pgvector:0.8.0-pg17
     container_name: credit-risk-modeling-integrity-audit
@@ -23,7 +23,7 @@ services:
       POSTGRES_USER: ${PG_USER}
       POSTGRES_PASSWORD: ${PG_PASSWORD}
     ports:
-      # host:container — 5433 on the host, stock 5432 inside.
+      # host:container, 5433 on the host, stock 5432 inside.
       - "${PG_PORT}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
