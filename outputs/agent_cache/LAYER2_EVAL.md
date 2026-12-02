@@ -107,7 +107,8 @@ grouping is mine, not the scorer's.
 | 2017 outcomes may not be final yet | 2 |
 
 `term` was flagged by run4, run7 and run11, each time on different
-evidence. It is recorded at origination and is one of the hard negatives.
+evidence. It is recorded at origination, so each of those flags is a wrong
+flag.
 
 ![Tool call distribution](../figures/layer2_tool_calls.png)
 
